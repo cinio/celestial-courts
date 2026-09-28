@@ -2,4 +2,6 @@
 
 namespace App\Contracts\Repositories;
 
-interface FacilityImageRepositoryInterface {}
+interface FacilityImageRepositoryInterface
+{
+}

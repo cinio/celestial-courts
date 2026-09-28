@@ -25,11 +25,11 @@ class MakeRepository extends Command
         $repositoryName = "{$name}Repository";
 
         $interfacePath = app_path(
-            "Contracts/Repositories/{$interfaceName}.php"
+            "Contracts/Repositories/{$interfaceName}.php",
         );
 
         $repositoryPath = app_path(
-            "Repositories/{$repositoryName}.php"
+            "Repositories/{$repositoryName}.php",
         );
 
         File::ensureDirectoryExists(dirname($interfacePath));
@@ -37,7 +37,7 @@ class MakeRepository extends Command
 
         if (File::exists($interfacePath)) {
             $this->components->error(
-                "{$interfaceName} already exists."
+                "{$interfaceName} already exists.",
             );
 
             return self::FAILURE;
@@ -45,7 +45,7 @@ class MakeRepository extends Command
 
         if (File::exists($repositoryPath)) {
             $this->components->error(
-                "{$repositoryName} already exists."
+                "{$repositoryName} already exists.",
             );
 
             return self::FAILURE;
@@ -98,11 +98,11 @@ PHP;
         File::put($repositoryPath, $repository);
 
         $this->components->info(
-            "Repository contract [app/Contracts/Repositories/{$interfaceName}.php] created successfully."
+            "Repository contract [app/Contracts/Repositories/{$interfaceName}.php] created successfully.",
         );
 
         $this->components->info(
-            "Repository [app/Repositories/{$repositoryName}.php] created successfully."
+            "Repository [app/Repositories/{$repositoryName}.php] created successfully.",
         );
 
         return self::SUCCESS;

@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers\Sport;
 
+use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
-use App\Services\SportService;
 use App\Http\Requests\SportController\StoreRequest;
 use App\Http\Requests\SportController\UpdateRequest;
-use App\Helpers\ApiResponse;
+use App\Services\SportService;
 
 class SportController extends Controller
 {
-
     protected SportService $sportService;
 
     public function __construct(SportService $sportService)
@@ -28,12 +27,12 @@ class SportController extends Controller
 
             return ApiResponse::success(
                 'Sports retrieved successfully.',
-                $sports
+                $sports,
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to retrieve sports.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }
@@ -49,12 +48,12 @@ class SportController extends Controller
 
             return ApiResponse::success(
                 'Sport created successfully.',
-                $sport
+                $sport,
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to create sport.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }
@@ -66,16 +65,16 @@ class SportController extends Controller
     {
         try {
             // Call the service to get the sport by ID
-            $sport = $this->sportService->getById((int)$id);
+            $sport = $this->sportService->getById((int) $id);
 
             return ApiResponse::success(
                 'Sport retrieved successfully.',
-                $sport
+                $sport,
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to retrieve sport.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }
@@ -91,12 +90,12 @@ class SportController extends Controller
 
             return ApiResponse::success(
                 'Sport updated successfully.',
-                $sport
+                $sport,
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to update sport.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }
@@ -108,15 +107,15 @@ class SportController extends Controller
     {
         try {
             // Call the service to delete the sport
-            $this->sportService->delete((int)$id);
+            $this->sportService->delete((int) $id);
 
             return ApiResponse::success(
-                'Sport deleted successfully.'
+                'Sport deleted successfully.',
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to delete sport.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }

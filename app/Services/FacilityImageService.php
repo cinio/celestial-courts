@@ -52,9 +52,9 @@ class FacilityImageService
         // Save the image information
         return $this->facilityImageRepository->getModel()->create([
             'facility_id' => $data['id'],
-            'image_url'   => $path,
-            'alt_text'    => $data['alt_text'] ?? null,
-            'sort_order'  => $sortOrder,
+            'image_url' => $path,
+            'alt_text' => $data['alt_text'] ?? null,
+            'sort_order' => $sortOrder,
         ]);
     }
 

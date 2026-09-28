@@ -15,12 +15,14 @@ use OpenApi\Attributes as OA;
     responses: [
         new OA\Response(
             response: 200,
-            description: 'Authenticated user'
+            description: 'Authenticated user',
         ),
         new OA\Response(
             response: 401,
-            description: 'Unauthenticated'
+            description: 'Unauthenticated',
         ),
-    ]
+    ],
 )]
-class Me {}
+class Me
+{
+}

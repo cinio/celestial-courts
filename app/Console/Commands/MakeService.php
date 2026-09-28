@@ -22,7 +22,7 @@ class MakeService extends Command
 
         if (File::exists($path)) {
             $this->components->error(
-                "{$name}Service already exists."
+                "{$name}Service already exists.",
             );
 
             return self::FAILURE;
@@ -43,7 +43,7 @@ PHP;
         File::put($path, $content);
 
         $this->components->info(
-            "Service [app/Services/{$name}Service.php] created successfully."
+            "Service [app/Services/{$name}Service.php] created successfully.",
         );
 
         return self::SUCCESS;

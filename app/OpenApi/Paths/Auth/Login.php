@@ -10,7 +10,6 @@ use OpenApi\Attributes as OA;
         summary: 'Login',
         description: 'Authenticates a user and returns a Sanctum access token. Supported roles: admin, facility-owner, facility-staff, and customer.',
         tags: ['Authentication'],
-
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
@@ -20,13 +19,13 @@ use OpenApi\Attributes as OA;
                         property: 'email',
                         type: 'string',
                         format: 'email',
-                        example: 'customer@celestialcourts.test'
+                        example: 'customer@celestialcourts.test',
                     ),
                     new OA\Property(
                         property: 'password',
                         type: 'string',
                         format: 'password',
-                        example: 'password'
+                        example: 'password',
                     ),
                 ],
                 examples: [
@@ -36,7 +35,7 @@ use OpenApi\Attributes as OA;
                         value: [
                             'email' => 'admin@celestialcourts.test',
                             'password' => 'password',
-                        ]
+                        ],
                     ),
                     new OA\Examples(
                         example: 'Facility Owner',
@@ -44,7 +43,7 @@ use OpenApi\Attributes as OA;
                         value: [
                             'email' => 'owner@celestialcourts.test',
                             'password' => 'password',
-                        ]
+                        ],
                     ),
                     new OA\Examples(
                         example: 'Facility Staff',
@@ -52,7 +51,7 @@ use OpenApi\Attributes as OA;
                         value: [
                             'email' => 'staff@celestialcourts.test',
                             'password' => 'password',
-                        ]
+                        ],
                     ),
                     new OA\Examples(
                         example: 'Customer',
@@ -60,26 +59,27 @@ use OpenApi\Attributes as OA;
                         value: [
                             'email' => 'customer@celestialcourts.test',
                             'password' => 'password',
-                        ]
+                        ],
                     ),
-                ]
-            )
+                ],
+            ),
         ),
-
         responses: [
             new OA\Response(
                 response: 200,
-                description: 'Login successful'
+                description: 'Login successful',
             ),
             new OA\Response(
                 response: 401,
-                description: 'Invalid email or password'
+                description: 'Invalid email or password',
             ),
             new OA\Response(
                 response: 422,
-                description: 'Validation error'
+                description: 'Validation error',
             ),
-        ]
-    )
+        ],
+    ),
 )]
-class Login {}
+class Login
+{
+}

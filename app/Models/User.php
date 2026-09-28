@@ -12,7 +12,10 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
+    use HasApiTokens;
+    use HasFactory;
+    use Notifiable;
+    use SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -46,7 +49,7 @@ class User extends Authenticatable
     {
         return $this->hasMany(
             BookingCheckin::class,
-            'checked_in_by'
+            'checked_in_by',
         );
     }
 

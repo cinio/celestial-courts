@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers\Facility;
 
-use App\Http\Controllers\Controller;
-use App\Services\FacilityService;
 use App\Helpers\ApiResponse;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\FacilityController\StoreRequest;
 use App\Http\Requests\FacilityController\UpdateRequest;
+use App\Services\FacilityService;
 
 class FacilityController extends Controller
 {
-
     protected FacilityService $facilityService;
 
     public function __construct(FacilityService $facilityService)
@@ -29,12 +28,12 @@ class FacilityController extends Controller
 
             return ApiResponse::success(
                 'Facilities retrieved successfully.',
-                $facilities
+                $facilities,
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to retrieve facilities.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }
@@ -57,18 +56,18 @@ class FacilityController extends Controller
                     'latitude',
                     'longitude',
                     'phone',
-                    'email'
-                ])
+                    'email',
+                ]),
             );
 
             return ApiResponse::success(
                 'Facility created successfully.',
-                $facility
+                $facility,
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to create facility.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }
@@ -80,16 +79,16 @@ class FacilityController extends Controller
     {
         try {
             // Call the service to get the facility by ID
-            $facility = $this->facilityService->getById((int)$id);
+            $facility = $this->facilityService->getById((int) $id);
 
             return ApiResponse::success(
                 'Facility retrieved successfully.',
-                $facility
+                $facility,
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to retrieve facility.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }
@@ -110,17 +109,17 @@ class FacilityController extends Controller
                 'latitude',
                 'longitude',
                 'phone',
-                'email'
+                'email',
             ]));
 
             return ApiResponse::success(
                 'Facility updated successfully.',
-                $facility
+                $facility,
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to update facility.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }
@@ -131,15 +130,15 @@ class FacilityController extends Controller
     public function destroy(string $id)
     {
         try {
-            $this->facilityService->delete((int)$id);
+            $this->facilityService->delete((int) $id);
 
             return ApiResponse::success(
-                'Facility deleted successfully.'
+                'Facility deleted successfully.',
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to delete facility.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }

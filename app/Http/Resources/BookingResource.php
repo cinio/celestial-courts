@@ -33,15 +33,15 @@ class BookingResource extends JsonResource
             'notes' => $this->notes,
 
             'user' => new UserResource(
-                $this->whenLoaded('user')
+                $this->whenLoaded('user'),
             ),
 
             'facility' => new FacilityResource(
-                $this->whenLoaded('facility')
+                $this->whenLoaded('facility'),
             ),
 
             'court' => new CourtResource(
-                $this->whenLoaded('court')
+                $this->whenLoaded('court'),
             ),
 
             'created_at' => $this->created_at?->toISOString(),

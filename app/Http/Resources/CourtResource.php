@@ -22,7 +22,7 @@ class CourtResource extends JsonResource
             'is_active' => (bool) $this->is_active,
 
             'sport' => new SportResource(
-                $this->whenLoaded('sport')
+                $this->whenLoaded('sport'),
             ),
 
             'created_at' => $this->created_at?->toISOString(),

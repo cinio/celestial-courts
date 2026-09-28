@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Repositories\FacilityRepository;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class FacilityService
 {

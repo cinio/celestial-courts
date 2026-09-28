@@ -2,8 +2,8 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\ServiceProvider;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -22,7 +22,7 @@ class RepositoryServiceProvider extends ServiceProvider
             $repositoryName = str_replace(
                 'RepositoryInterface',
                 'Repository',
-                $file->getFilenameWithoutExtension()
+                $file->getFilenameWithoutExtension(),
             );
 
             $repository = 'App\\Repositories\\' . $repositoryName;

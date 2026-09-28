@@ -26,15 +26,15 @@ class FacilityResource extends JsonResource
             'is_active' => (bool) $this->is_active,
 
             'images' => FacilityImageResource::collection(
-                $this->whenLoaded('images')
+                $this->whenLoaded('images'),
             ),
 
             'amenities' => AmenityResource::collection(
-                $this->whenLoaded('amenities')
+                $this->whenLoaded('amenities'),
             ),
 
             'courts' => CourtResource::collection(
-                $this->whenLoaded('courts')
+                $this->whenLoaded('courts'),
             ),
 
             'created_at' => $this->created_at?->toISOString(),

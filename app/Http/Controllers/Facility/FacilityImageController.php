@@ -16,7 +16,7 @@ class FacilityImageController extends Controller
 
     public function __construct(
         FacilityImageService $facilityImageService,
-        FacilityService $facilityService
+        FacilityService $facilityService,
     ) {
         $this->facilityImageService = $facilityImageService;
         $this->facilityService = $facilityService;
@@ -32,12 +32,12 @@ class FacilityImageController extends Controller
 
             return ApiResponse::success(
                 'Facility images retrieved successfully.',
-                $facilityImages
+                $facilityImages,
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to retrieve facility images.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }
@@ -53,18 +53,18 @@ class FacilityImageController extends Controller
                 $request->only([
                     'id',
                     'image',
-                    'alt_text'
-                ])
+                    'alt_text',
+                ]),
             );
 
             return ApiResponse::success(
                 'Facility image uploaded successfully.',
-                $facilityImage
+                $facilityImage,
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to upload facility image.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }
@@ -80,12 +80,12 @@ class FacilityImageController extends Controller
 
             return ApiResponse::success(
                 'Facility image retrieved successfully.',
-                $facilityImage
+                $facilityImage,
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to retrieve facility image.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }
@@ -101,12 +101,12 @@ class FacilityImageController extends Controller
 
             return ApiResponse::success(
                 'Facility image updated successfully.',
-                $facilityImage
+                $facilityImage,
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to update facility image.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }
@@ -121,12 +121,12 @@ class FacilityImageController extends Controller
             $this->facilityImageService->delete($id);
 
             return ApiResponse::success(
-                'Facility image deleted successfully.'
+                'Facility image deleted successfully.',
             );
         } catch (\Exception $e) {
             return ApiResponse::error(
                 'Failed to delete facility image.',
-                $e->getMessage()
+                $e->getMessage(),
             );
         }
     }

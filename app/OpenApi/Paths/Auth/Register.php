@@ -17,44 +17,46 @@ use OpenApi\Attributes as OA;
                 new OA\Property(
                     property: 'name',
                     type: 'string',
-                    example: 'John Doe'
+                    example: 'John Doe',
                 ),
                 new OA\Property(
                     property: 'email',
                     type: 'string',
                     format: 'email',
-                    example: 'john@example.com'
+                    example: 'john@example.com',
                 ),
                 new OA\Property(
                     property: 'phone',
                     type: 'string',
                     nullable: true,
-                    example: '09171234567'
+                    example: '09171234567',
                 ),
                 new OA\Property(
                     property: 'password',
                     type: 'string',
                     format: 'password',
-                    example: 'password123'
+                    example: 'password123',
                 ),
                 new OA\Property(
                     property: 'password_confirmation',
                     type: 'string',
                     format: 'password',
-                    example: 'password123'
+                    example: 'password123',
                 ),
-            ]
-        )
+            ],
+        ),
     ),
     responses: [
         new OA\Response(
             response: 201,
-            description: 'Registration successful'
+            description: 'Registration successful',
         ),
         new OA\Response(
             response: 422,
-            description: 'Validation error'
+            description: 'Validation error',
         ),
-    ]
+    ],
 )]
-class Register {}
+class Register
+{
+}
