@@ -1,58 +1,353 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Celestial Courts
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A court-booking platform that helps customers discover and reserve
+sports facilities, while giving facility owners tools to manage courts,
+schedules, pricing, and bookings.
 
-## About Laravel
+> **Project status:** Backend API in active development.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Table of Contents
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- [Overview](#overview)
+- [Planned Features](#planned-features)
+- [Technology Stack](#technology-stack)
+- [Architecture](#architecture)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [API Documentation](#api-documentation)
+- [Authentication](#authentication)
+- [Development Workflow](#development-workflow)
+- [Roadmap](#roadmap)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Overview
 
-## Learning Laravel
+Celestial Courts is designed to centralize sports court reservations for
+activities such as badminton and pickleball. Customers can search for
+facilities and book available courts. Facility owners and staff can
+manage facility information and operations. Administrators can oversee
+platform activity.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+The project is being developed with a Laravel API backend, MySQL
+database, and a planned React Native mobile application.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Planned Features
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+### Customer
 
-## Agentic Development
+- Register, log in, and manage a profile.
+- Search facilities by sport, location, and availability.
+- View facility details, amenities, courts, and pricing.
+- Book and schedule courts.
+- Pay using supported payment methods, including GCash and QR Ph.
+- View booking history and booking status.
+- Submit reviews and ratings.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### Facility Owner
 
-```bash
-composer require laravel/boost --dev
+- Create and manage facility information and images.
+- Configure sports, courts, amenities, and operating hours.
+- Set court schedules, pricing rules, and cancellation policies.
+- Manage bookings and facility staff.
+- View booking and revenue summaries.
+- Manage eligible withdrawals and payment information.
 
-php artisan boost:install
+### Facility Staff
+
+- Access facility operations according to permissions assigned by the
+  owner.
+- Assist with booking management and check-ins.
+
+### Administrator
+
+- View platform users and bookings.
+- Manage platform-level data and operations.
+
+> Features above describe the planned product scope. Availability in the
+> current build may vary.
+
+## Technology Stack
+
+Area Technology
+
+---
+
+Backend API Laravel / PHP
+Database MySQL 8.4
+Authentication Laravel Sanctum
+API documentation L5-Swagger / OpenAPI
+Web server Nginx
+Queue Laravel queue worker
+Cache / queue support Redis
+Local environment Docker Compose
+Planned mobile app React Native
+
+## Architecture
+
+The backend follows a layered structure using controllers, request
+validation, services, repository contracts, and repository
+implementations.
+
+```text
+Client (Mobile App / API Client)
+            |
+            v
+        Controller
+            |
+            v
+       Form Request
+            |
+            v
+         Service
+            |
+            v
+   Repository Contract
+            |
+            v
+       Repository
+            |
+            v
+          Model
+            |
+            v
+         MySQL
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### Layer Responsibilities
+
+- **Controllers:** Handle HTTP requests and return API responses.
+- **Form Requests:** Validate incoming request data.
+- **Services:** Coordinate business rules and workflows.
+- **Repository Contracts:** Define repository interfaces.
+- **Repositories:** Handle database queries and persistence.
+- **Models:** Represent database entities and relationships.
+- **API Resources:** Format model data for API responses.
+
+## Project Structure
+
+Representative backend structure:
+
+```text
+app/
+├── Console/
+│   └── Commands/
+├── Contracts/
+│   └── Repositories/
+├── Http/
+│   ├── Controllers/
+│   ├── Requests/
+│   └── Resources/
+├── Models/
+├── OpenApi/
+├── Providers/
+├── Repositories/
+└── Services/
+
+bootstrap/
+routes/
+database/
+├── factories/
+├── migrations/
+└── seeders/
+```
+
+## Getting Started
+
+### Prerequisites
+
+- Docker Desktop
+- Docker Compose
+- Git
+
+### 1. Clone the repository
+
+```bash
+git clone <repository-url>
+cd <repository-directory>
+```
+
+Replace the placeholders with your repository URL and directory name.
+
+### 2. Configure environment variables
+
+Create your local environment file from the example:
+
+```bash
+cp .env.example .env
+```
+
+Configure the database and other required environment variables to match
+your Docker Compose configuration. Do not commit secrets or production
+credentials.
+
+### 3. Start the containers
+
+```bash
+docker compose up -d --build
+```
+
+Check the container status:
+
+```bash
+docker compose ps
+```
+
+### 4. Install dependencies
+
+If dependencies are not already installed in the application container:
+
+```bash
+docker compose exec app composer install
+```
+
+### 5. Generate the application key
+
+```bash
+docker compose exec app php artisan key:generate
+```
+
+### 6. Run database migrations
+
+```bash
+docker compose exec app php artisan migrate
+```
+
+If your project uses seeders in your local environment, run them with:
+
+```bash
+docker compose exec app php artisan db:seed
+```
+
+### 7. Clear cached configuration
+
+```bash
+docker compose exec app php artisan optimize:clear
+```
+
+### 8. Verify the application
+
+Check container status and use the host port configured in your
+`docker-compose.yml`.
+
+Example, if Nginx is mapped to port `8081`:
+
+- Application base URL: `http://localhost:8081`
+- Swagger UI: `http://localhost:8081/api/documentation`
+
+The actual URLs depend on your local Docker and Nginx configuration.
+
+## API Documentation
+
+API documentation is provided through OpenAPI and L5-Swagger.
+
+When the documentation route is configured, open:
+
+```text
+http://localhost:8081/api/documentation
+```
+
+Use the URL and port configured for your environment. Protected
+endpoints may require a Sanctum bearer token.
+
+## Authentication
+
+Authentication is implemented using Laravel Sanctum.
+
+Current authentication endpoints include:
+
+Method Endpoint Purpose
+
+---
+
+POST `/api/auth/register` Register an account
+POST `/api/auth/login` Log in
+GET `/api/auth/me` Get the authenticated user
+POST `/api/auth/logout` Log out
+
+The `me` and `logout` endpoints require authentication. Confirm the
+current route definitions in `routes/api.php` before using this table as
+an API contract.
+
+## Development Workflow
+
+Useful Docker and Artisan commands:
+
+```bash
+# Start services
+docker compose up -d
+
+# Stop services
+docker compose down
+
+# View running containers
+docker compose ps
+
+# Follow application logs
+docker compose logs -f app
+
+# Run Artisan commands
+docker compose exec app php artisan <command>
+
+# Clear Laravel caches
+docker compose exec app php artisan optimize:clear
+
+# List API routes
+docker compose exec app php artisan route:list --path=api
+```
+
+### API Response Convention
+
+The API uses a consistent response structure.
+
+Success example:
+
+```json
+{
+    "message": "Sport updated successfully.",
+    "data": {}
+}
+```
+
+Error example:
+
+```json
+{
+    "message": "The request could not be completed.",
+    "error": null
+}
+```
+
+Use the project's `ApiResponse` helper where applicable and keep error
+details safe for production.
+
+## Roadmap
+
+- [x] Initial Laravel API setup and database migrations
+- [x] Authentication endpoints
+- [x] Sanctum authentication
+- [x] Swagger / OpenAPI documentation setup
+- [ ] Complete repository and service layers
+- [ ] Finalize Sport API
+- [ ] Complete Facility and Facility Image APIs
+- [ ] Implement court, schedule, and pricing APIs
+- [ ] Implement booking and availability workflows
+- [ ] Integrate payment workflows
+- [ ] Complete reviews, notifications, wallets, and withdrawals
+- [ ] Build the React Native mobile application
+- [ ] Add automated tests and production deployment configuration
+
+Update this checklist as development progresses.
 
 ## Contributing
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+1.  Create a feature branch.
+2.  Keep controllers focused on HTTP handling.
+3.  Put business workflows in services and database access in
+    repositories.
+4.  Validate input using Form Requests.
+5.  Update API documentation when endpoints or schemas change.
+6.  Test changes before opening a pull request.
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Add the project's license and copyright information here before public
+distribution.
