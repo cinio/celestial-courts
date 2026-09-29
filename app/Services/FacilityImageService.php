@@ -2,13 +2,13 @@
 
 namespace App\Services;
 
-use App\Repositories\FacilityImageRepository;
+use App\Contracts\Repositories\FacilityImageRepositoryInterface;
 
 class FacilityImageService
 {
-    protected FacilityImageRepository $facilityImageRepository;
+    protected FacilityImageRepositoryInterface $facilityImageRepository;
 
-    public function __construct(FacilityImageRepository $facilityImageRepository)
+    public function __construct(FacilityImageRepositoryInterface $facilityImageRepository)
     {
         $this->facilityImageRepository = $facilityImageRepository;
     }

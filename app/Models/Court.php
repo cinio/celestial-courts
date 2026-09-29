@@ -17,6 +17,7 @@ class Court extends Model
         'facility_id',
         'sport_id',
         'name',
+        'court_number',
         'description',
         'is_active',
     ];

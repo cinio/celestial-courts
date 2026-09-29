@@ -2,15 +2,15 @@
 
 namespace App\Services;
 
-use App\Repositories\FacilityRepository;
+use App\Contracts\Repositories\FacilityRepositoryInterface;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 class FacilityService
 {
-    protected FacilityRepository $facilityRepository;
+    protected FacilityRepositoryInterface $facilityRepository;
 
-    public function __construct(FacilityRepository $facilityRepository)
+    public function __construct(FacilityRepositoryInterface $facilityRepository)
     {
         $this->facilityRepository = $facilityRepository;
     }

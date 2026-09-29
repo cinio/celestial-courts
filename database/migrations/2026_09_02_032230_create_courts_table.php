@@ -23,7 +23,7 @@ return new class () extends Migration {
 
             $table->string('name');
 
-            $table->string('court_number')->nullable();
+            $table->integer('court_number')->nullable();
 
             $table->text('description')->nullable();
 
@@ -32,7 +32,7 @@ return new class () extends Migration {
             $table->timestamps();
             $table->softDeletes();
 
-            $table->unique(['facility_id', 'name']);
+            $table->unique(['facility_id', 'sport_id', 'name']);
         });
     }
 

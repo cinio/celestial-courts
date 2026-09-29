@@ -2,14 +2,14 @@
 
 namespace App\Services;
 
-use App\Repositories\SportRepository;
+use App\Contracts\Repositories\SportRepositoryInterface;
 use Illuminate\Support\Str;
 
 class SportService
 {
-    protected SportRepository $sportRepository;
+    protected SportRepositoryInterface $sportRepository;
 
-    public function __construct(SportRepository $sportRepository)
+    public function __construct(SportRepositoryInterface $sportRepository)
     {
         $this->sportRepository = $sportRepository;
     }

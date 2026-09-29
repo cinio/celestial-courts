@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Court\CourtController;
 use App\Http\Controllers\Facility\FacilityController;
 use App\Http\Controllers\Facility\FacilityImageController;
 use App\Http\Controllers\Facility\FacilityImageSortController;
@@ -43,4 +44,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/{id}', 'destroy');
         Route::put('/{id}', 'update');
     });
+
+    Route::apiResource('courts', CourtController::class);
 });

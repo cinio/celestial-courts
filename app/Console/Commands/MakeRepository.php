@@ -77,18 +77,12 @@ namespace App\\Repositories;
 use App\\Contracts\\Repositories\\{$interfaceName};
 use App\\Models\\{$model};
 
-class {$repositoryName} implements {$interfaceName}
-{
-    protected {$model} \$model;
 
+class {$repositoryName} extends BaseRepository implements {$interfaceName}
+{
     public function __construct({$model} \$model)
     {
-        \$this->model = \$model;
-    }
-
-    public function getModel(): {$model}
-    {
-        return \$this->model;
+        return parent::__construct(\$model);
     }
 }
 
