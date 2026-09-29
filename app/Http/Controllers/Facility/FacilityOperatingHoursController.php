@@ -2,48 +2,48 @@
 
 namespace App\Http\Controllers\Facility;
 
+use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Http\Requests\Facility\FacilityOperatingHour\StoreRequest;
+use App\Services\FacilityOperatingHourServiceService;
 
 class FacilityOperatingHoursController extends Controller
 {
+    protected FacilityOperatingHourServiceService $facilityOperatingHourService;
+
+    public function __construct(FacilityOperatingHourServiceService $facilityOperatingHourService)
+    {
+        $this->facilityOperatingHourService = $facilityOperatingHourService;
+    }
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(string $facilityId)
     {
-        //
+        $operatingHours = $this->facilityOperatingHourService->getOperatingHoursByFacilityId($facilityId);
+        return ApiResponse::success(
+            'Operating hours retrieved successfully.',
+            $operatingHours,
+        );
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(StoreRequest $request, string $facilityId)
     {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        try {
+            $data = $request->all();
+            $operatingHours = $this->facilityOperatingHourService->create($facilityId, $data);
+            return ApiResponse::success(
+                'Facility created successfully.',
+                $operatingHours,
+            );
+        } catch (\Exception $e) {
+            return ApiResponse::error(
+                'Failed to create facility.',
+                $e->getMessage(),
+            );
+        }
     }
 }
