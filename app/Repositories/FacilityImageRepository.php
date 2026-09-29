@@ -5,17 +5,10 @@ namespace App\Repositories;
 use App\Contracts\Repositories\FacilityImageRepositoryInterface;
 use App\Models\FacilityImage;
 
-class FacilityImageRepository implements FacilityImageRepositoryInterface
+class FacilityImageRepository extends BaseRepository implements FacilityImageRepositoryInterface
 {
-    protected FacilityImage $model;
-
     public function __construct(FacilityImage $model)
     {
-        $this->model = $model;
-    }
-
-    public function getModel(): FacilityImage
-    {
-        return $this->model;
+        return parent::__construct($model);
     }
 }
