@@ -64,6 +64,22 @@ abstract class BaseRepository
     }
 
     /**
+     * Create multiple records.
+     *
+     * @return Collection<int, Model>
+     */
+    public function createMany(array $data): Collection
+    {
+        $models = new Collection();
+
+        foreach ($data as $item) {
+            $models->push($this->model->create($item));
+        }
+
+        return $models;
+    }
+
+    /**
      * Update a record.
      */
     public function update(Model $model, array $data): bool

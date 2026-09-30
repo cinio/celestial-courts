@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Court\CourtController;
+use App\Http\Controllers\Court\CourtScheduleRuleController;
 use App\Http\Controllers\Facility\FacilityController;
 use App\Http\Controllers\Facility\FacilityImageController;
 use App\Http\Controllers\Facility\FacilityImageSortController;
@@ -46,4 +47,5 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::apiResource('courts', CourtController::class);
+    Route::apiResource('courts/schedule', CourtScheduleRuleController::class);
 });
