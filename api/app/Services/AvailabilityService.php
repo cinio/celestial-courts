@@ -97,6 +97,42 @@ class AvailabilityService
     }
 
     /**
+     * The facility's active courts that are free for the whole of
+     * [start, end) on $date: every slot in the range exists, is contiguous
+     * and is available. Each comes with the slots and their total price.
+     *
+     * @param  string  $start  "H:i"
+     * @param  string  $end  "H:i"
+     * @return Collection<int, array{court: Court, slots: array, total: string}>
+     */
+    public function courtsFreeFor(Facility $facility, CarbonImmutable $date, string $start, string $end, ?int $sportId = null): Collection
+    {
+        $from = $date->toDateString() . ' ' . $start;
+        $to = $date->toDateString() . ' ' . $end;
+
+        return $this->slotsForFacility($facility, $date, $sportId)
+            ->map(function (array $entry) use ($from, $to) {
+                $slots = collect($entry['slots'])
+                    ->filter(fn (array $slot) => $slot['start_at'] >= $from && $slot['end_at'] <= $to)
+                    ->values();
+
+                $covers = $slots->isNotEmpty()
+                    && $slots->first()['start_at'] === $from
+                    && $slots->last()['end_at'] === $to
+                    && $slots->every(fn (array $slot, int $i) => $i === 0 || $slots[$i - 1]['end_at'] === $slot['start_at'])
+                    && $slots->every(fn (array $slot) => $slot['available']);
+
+                return $covers ? [
+                    'court' => $entry['court'],
+                    'slots' => $slots->all(),
+                    'total' => number_format($slots->sum(fn (array $slot) => (float) $slot['price']), 2, '.', ''),
+                ] : null;
+            })
+            ->filter()
+            ->values();
+    }
+
+    /**
      * The facility's hours for that weekday, narrowed by the court's
      * schedule rule. Null when closed.
      *

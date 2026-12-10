@@ -71,6 +71,18 @@ export interface FacilityImage {
   is_primary: boolean;
 }
 
+/** A court free for the whole searched time range (search results only). */
+export interface AvailableCourt {
+  id: number;
+  name: string;
+  court_number: number | null;
+  sport: { id: number; name: string } | null;
+  start_at: string;
+  end_at: string;
+  total_price: string;
+  currency: string;
+}
+
 export interface Membership {
   role: 'owner' | 'staff';
   permissions: StaffPermission[];
@@ -100,6 +112,7 @@ export interface Facility {
   courts?: Court[];
   operating_hours?: OperatingHour[];
   membership?: Membership;
+  available_courts?: AvailableCourt[];
 }
 
 export interface PricingRule {

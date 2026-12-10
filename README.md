@@ -78,7 +78,7 @@ All of this is in the API (see Swagger). The mobile app covers everything below 
 
 | Who | Built | Not yet |
 | --- | --- | --- |
-| Customer | Register, log in, profile and password; search facilities by name, city, sport, distance and date; facility detail with courts, amenities, hours, price range and cancellation policy; court availability; book (10-minute hold, then confirm and pay at the venue); booking history; cancel with a refund per the policy | Online payment (GCash, QR Ph), reviews |
+| Customer | Register, log in, profile and password; search facilities by name, city, sport, distance and date, or by a time range (e.g. 5–8 PM) to list the courts free for all of it; facility detail with courts, amenities, hours, price range and cancellation policy; court availability; book (10-minute hold, then confirm and pay at the venue); booking history; cancel with a refund per the policy | Online payment (GCash, QR Ph), reviews |
 | Facility owner | Facilities and images; courts; amenities; operating hours; schedule rules; court blocks; pricing rules; cancellation policies; staff with per-facility permissions; booking list, manual bookings, check-in, no-shows. In the app: facility details, courts, opening hours, prices and the day's bookings (the rest is API-only for now) | Revenue summaries, withdrawals, payout info |
 | Facility staff | Whatever the owner grants: `manage-courts`, `manage-schedules`, `manage-pricing`, `manage-bookings`, `check-in` | |
 | Administrator | Manage sports and the amenity catalogue; passes every ownership check | Admin endpoints for users, approvals and withdrawals |
@@ -306,7 +306,7 @@ Explore, Bookings and Profile; owners and staff also get a Manage tab.
 
 | Area | What it does |
 | --- | --- |
-| Explore | Search by name, sport and day; facility detail with courts, hours, amenities, prices and the cancellation policy |
+| Explore | Pick a day and a time range (e.g. 5–8 PM) to see the courts free for all of it, with the total price and a one-tap hold; or search by name and sport. Facility detail with courts, hours, amenities, prices and the cancellation policy |
 | Booking | Pick a day and contiguous hourly slots, hold them (10 minutes, with a countdown), confirm, pay at the venue |
 | Bookings | Upcoming, past and cancelled; cancel with the refund the booking's own rules give |
 | Manage | The day's bookings with check-in, no-show and cancel; manual bookings for walk-ins or accounts; courts; opening hours; prices; facility details. Buttons follow the user's staff permissions |

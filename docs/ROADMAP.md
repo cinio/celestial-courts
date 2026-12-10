@@ -224,6 +224,11 @@ Android app. Online payments and money movement follow afterwards.
 - **API fix:** a request without `Accept: application/json` and no token got a 500 (redirect to a
   missing login route). It now gets a JSON 401.
 
+**Changed after Phase 4: search by time.** Customers pick a day and a time range (for example
+5–8 PM). `GET /facilities` takes `start_time` and `end_time` with `date`, returns only facilities with
+a court free for the whole range (up to 6 hours), and lists those courts in `available_courts` with the
+total price. In the app, each court has a Hold button that books exactly that time.
+
 **Carry into later phases**
 - In the app, owners can't yet manage images, amenities, schedule rules, court blocks, cancellation
   policies or staff. The API supports all of them.

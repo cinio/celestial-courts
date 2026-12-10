@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Facility;
 
+use App\Models\Booking;
 use App\Models\Court;
 use App\Models\CourtPricingRule;
 use App\Models\Facility;
@@ -115,5 +116,76 @@ class FacilitySearchTest extends TestCase
             ->assertJsonPath('data.price_range.min', '300.00')
             ->assertJsonPath('data.cancellation_policy.is_default', true)
             ->assertJsonCount(2, 'data.cancellation_policy.rules');
+    }
+
+    public function test_search_by_time_lists_courts_free_for_the_whole_range(): void
+    {
+        $sport = Sport::factory()->create(['name' => 'Badminton']);
+
+        // Two courts: one free 17:00-20:00, one booked 18:00-19:00.
+        $both = $this->bookableFacility(attributes: ['name' => 'Both Courts']);
+        $free = $this->bookableCourt($both);
+        $busy = $this->bookableCourt($both);
+        $free->update(['sport_id' => $sport->id, 'name' => 'Court 1']);
+        $busy->update(['sport_id' => $sport->id, 'name' => 'Court 2']);
+        CourtPricingRule::factory()->for($free)->create(['name' => 'Peak', 'start_time' => '18:00', 'end_time' => '22:00', 'price' => 450]);
+        Booking::factory()->for($busy)->at('2030-06-10 18:00')->create();
+
+        // A facility whose only court is booked in the middle of the range.
+        $taken = $this->bookableCourt($this->bookableFacility(attributes: ['name' => 'Taken Courts']));
+        Booking::factory()->for($taken)->at('2030-06-10 19:00')->create();
+
+        // A facility that closes at 19:00.
+        $this->bookableCourt($this->bookableFacility(close: '19:00', attributes: ['name' => 'Early Close']));
+
+        $this->getJson('/api/facilities?date=' . self::NEXT_MONDAY . '&start_time=17:00&end_time=20:00')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.name', 'Both Courts')
+            ->assertJsonCount(1, 'data.0.available_courts')
+            ->assertJsonPath('data.0.available_courts.0', [
+                'id' => $free->id,
+                'name' => 'Court 1',
+                'court_number' => $free->court_number,
+                'sport' => ['id' => $sport->id, 'name' => 'Badminton'],
+                'start_at' => '2030-06-10 17:00',
+                'end_at' => '2030-06-10 20:00',
+                'total_price' => '1200.00',
+                'currency' => 'PHP',
+            ]);
+
+        // A shorter range fits more places.
+        $this->assertSame(
+            ['Both Courts', 'Early Close', 'Taken Courts'],
+            $this->names('?date=' . self::NEXT_MONDAY . '&start_time=17:00&end_time=18:00'),
+        );
+        $this->getJson('/api/facilities?date=' . self::NEXT_MONDAY . '&start_time=17:00&end_time=18:00')
+            ->assertJsonCount(2, 'data.0.available_courts');
+
+        // Without a time range there is no available_courts.
+        $this->getJson('/api/facilities?date=' . self::NEXT_MONDAY)->assertJsonMissingPath('data.0.available_courts');
+    }
+
+    public function test_search_by_time_respects_the_sport(): void
+    {
+        $tennis = Sport::factory()->create();
+        $court = $this->bookableCourt($this->bookableFacility(attributes: ['name' => 'Mixed']));
+
+        $this->assertSame(['Mixed'], $this->names('?date=' . self::NEXT_MONDAY . "&start_time=10:00&end_time=12:00&sport_id={$court->sport_id}"));
+        $this->assertSame([], $this->names('?date=' . self::NEXT_MONDAY . "&start_time=10:00&end_time=12:00&sport_id={$tennis->id}"));
+    }
+
+    public function test_search_by_time_is_validated(): void
+    {
+        $url = '/api/facilities?';
+
+        $this->getJson($url . 'start_time=17:00&end_time=20:00')->assertUnprocessable()->assertJsonValidationErrors('date');
+        $this->getJson($url . 'date=' . self::NEXT_MONDAY . '&start_time=17:00')->assertUnprocessable()->assertJsonValidationErrors('end_time');
+        $this->getJson($url . 'date=' . self::NEXT_MONDAY . '&start_time=20:00&end_time=17:00')->assertUnprocessable()->assertJsonValidationErrors('end_time');
+        $this->getJson($url . 'date=' . self::NEXT_MONDAY . '&start_time=5pm&end_time=8pm')->assertUnprocessable()->assertJsonValidationErrors(['start_time', 'end_time']);
+        $this->getJson($url . 'date=' . self::NEXT_MONDAY . '&start_time=08:00&end_time=15:00')
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.end_time.0', 'Search at most 6 hours at a time.');
+        $this->getJson($url . 'date=' . self::NEXT_MONDAY . '&start_time=08:00&end_time=14:00')->assertOk();
     }
 }
