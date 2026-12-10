@@ -13,22 +13,22 @@ This file compares the current build against the requirements in the
 | --- | --- |
 | Docker environment (API, Nginx, MySQL, Redis, queue, mobile) | ✅ Done |
 | Database schema (migrations + models for all planned entities) | ✅ Done (no `audit_logs` table yet) |
-| Auth (register / login / me / logout, Sanctum) | ✅ Works, needs cleanup |
-| Sports API | 🟡 CRUD works, no admin-only restriction |
-| Facilities API | 🟡 CRUD works, no ownership checks or search |
-| Facility images API | 🟡 Works, has scoping bugs |
-| Facility operating hours API | 🟡 Only list + bulk upsert |
-| Courts API | 🟡 CRUD works, has bugs |
-| Court schedule rules API | 🟡 Only create + show |
-| Swagger / OpenAPI | 🟡 Only auth endpoints documented |
-| Authorization (roles / permissions) | 🔴 Tables exist, never enforced |
+| Auth (register / login / me / profile / password / logout, Sanctum) | ✅ Done |
+| Sports API | ✅ CRUD, admin-only writes |
+| Facilities API | ✅ CRUD with ownership checks (search is Phase 3) |
+| Facility images API | ✅ CRUD + reorder, scoped to the facility |
+| Facility operating hours API | 🟡 List + save whole week (per-day CRUD is Phase 2) |
+| Courts API | ✅ CRUD, nested under facilities |
+| Court schedule rules API | 🟡 List + save by day (per-rule CRUD is Phase 2) |
+| Swagger / OpenAPI | ✅ Every endpoint documented |
+| Authorization (roles / permissions) | 🟡 Roles + ownership enforced; staff permissions are Phase 2 |
 | Amenities, court blocks, pricing, cancellation policies | 🔴 Not started |
 | Availability, bookings, check-ins | 🔴 Not started |
 | Payments (GCash, QR Ph) | 🔴 Not started |
 | Wallets, withdrawals, revenue summaries | 🔴 Not started |
 | Reviews, notifications, push device tokens | 🔴 Not started |
 | Staff management, admin endpoints | 🔴 Not started |
-| Automated tests | 🔴 Only Laravel example tests |
+| Automated tests | 🟡 72 feature tests for everything built so far |
 | Mobile app (React Native / Expo) | 🟡 Scaffolded, no screens yet |
 
 ### Requirements check (from README "Planned Features")
@@ -52,7 +52,7 @@ This file compares the current build against the requirements in the
 **Facility staff:** not built (needs authorization first).
 **Administrator:** not built.
 
-### Known issues in existing code (fix in Phase 1)
+### Known issues in existing code (all fixed in Phase 1)
 
 1. **No authorization anywhere.** Any authenticated user can create or
    delete sports, and edit or delete any facility, image or court. Roles
@@ -110,19 +110,28 @@ Android app. Online payments and money movement follow afterwards.
 - [x] MySQL healthcheck so `app` and `queue` wait for the DB
 - [x] Fix Redis port mapping (`6380:6379`)
 - [x] Rename local folder to `celestial-courts`
-- [ ] Rename GitHub repo to `celestial-courts`
+- [x] Rename GitHub repo to `celestial-courts`
 - [x] Update `api/.env.example` to match Docker (MySQL, Redis host `redis`)
 
-### Phase 1 — Harden the existing API
-- [ ] Global exception handling: correct 404/422/403 responses, no leaked messages in production
-- [ ] Role middleware + policies (`admin`, `facility-owner`, `facility-staff`, `customer`); merge the two role seeders
-- [ ] Ownership checks on facilities, images, courts, hours, schedule rules
-- [ ] Return data through API Resources everywhere (auth included)
-- [ ] Fix every bug listed in "Known issues" above
-- [ ] Nest routes: `facilities/{facility}/courts`, `courts/{court}/schedule-rules`
-- [ ] Profile update + change password endpoints
-- [ ] Swagger docs for all existing endpoints
-- [ ] Feature tests for auth, sports, facilities, courts
+### Phase 1 — Harden the existing API ✅ (done 2026-12-10)
+- [x] Global exception handling: correct 404/422/403 responses, no leaked messages in production
+- [x] Role middleware + policies (`admin`, `facility-owner`, `facility-staff`, `customer`); merge the two role seeders
+- [x] Ownership checks on facilities, images, courts, hours, schedule rules
+- [x] Return data through API Resources everywhere (auth included)
+- [x] Fix every bug listed in "Known issues" above
+- [x] Nest routes: `facilities/{facility}/courts`, `courts/{court}/schedule-rules`
+- [x] Profile update + change password endpoints
+- [x] Swagger docs for all existing endpoints
+- [x] Feature tests for auth, sports, facilities, courts (plus images, hours, schedule rules, errors)
+
+**API conventions set in Phase 1** (the mobile app should follow these):
+- Success: `{ "message": "...", "data": ... }`. Error: `{ "message": "...", "errors"?: { "field": ["..."] } }`.
+- Status codes: 401 not signed in, 403 wrong role or not the owner, 404 not found, 422 validation.
+  A non-owner always gets 403, even if the payload is also invalid.
+- Login and register return `data.user` and `data.token`. `data.user.roles` holds role slugs.
+- Times are `HH:MM`, dates are `YYYY-MM-DD`, `day_of_week` runs 1 (Monday) to 7 (Sunday).
+- Role checks are `role:` route middleware (admins always pass). Ownership checks are policies in
+  `app/Policies`, and admins pass those too.
 
 ### Phase 2 — Complete owner facility setup
 - [ ] Amenities: admin CRUD + attach/detach to facility

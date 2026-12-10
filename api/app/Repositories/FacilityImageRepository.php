@@ -9,6 +9,6 @@ class FacilityImageRepository extends BaseRepository implements FacilityImageRep
 {
     public function __construct(FacilityImage $model)
     {
-        return parent::__construct($model);
+        parent::__construct($model);
     }
 }

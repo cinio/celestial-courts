@@ -4,48 +4,40 @@ namespace App\Services;
 
 use App\Contracts\Repositories\CourtRepositoryInterface;
 use App\Models\Court;
+use App\Models\Facility;
+use Illuminate\Support\Collection;
 
 class CourtService
 {
-    protected CourtRepositoryInterface $courtRepository;
-
-    public function __construct(CourtRepositoryInterface $courtRepository)
-    {
-        $this->courtRepository = $courtRepository;
+    public function __construct(
+        protected CourtRepositoryInterface $courtRepository,
+    ) {
     }
 
-    public function create(array $data)
+    public function getByFacility(Facility $facility): Collection
     {
-        return $this->courtRepository->create($data);
+        return $this->courtRepository->getCourtsByFacilityId($facility->id);
     }
 
-    public function update(Court $court, array $data)
+    public function create(Facility $facility, array $data): Court
     {
-        return $this->courtRepository->update($court, $data);
+        $court = $this->courtRepository->create([
+            ...$data,
+            'facility_id' => $facility->id,
+        ]);
+
+        return $court->load('sport');
     }
 
-    public function delete(Court $court)
+    public function update(Court $court, array $data): Court
     {
-        return $this->courtRepository->delete($court);
+        $this->courtRepository->update($court, $data);
+
+        return $court->refresh()->load('sport');
     }
 
-    public function getAll()
+    public function delete(Court $court): void
     {
-        return $this->courtRepository->all();
-    }
-
-    public function getById(int $id)
-    {
-        return $this->courtRepository->find($id);
-    }
-
-    public function getCourtsByFacilityId(string $facilityId)
-    {
-        return $this->courtRepository->getCourtsByFacilityId($facilityId);
-    }
-
-    public function getCourtByOwnerId(string $ownerId)
-    {
-        return $this->courtRepository->getCourtByOwnerId($ownerId);
+        $this->courtRepository->delete($court);
     }
 }

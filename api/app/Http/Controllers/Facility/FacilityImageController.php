@@ -4,130 +4,72 @@ namespace App\Http\Controllers\Facility;
 
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\FacilityImageController\SortRequest;
 use App\Http\Requests\FacilityImageController\StoreRequest;
+use App\Http\Requests\FacilityImageController\UpdateRequest;
+use App\Http\Resources\FacilityImageResource;
+use App\Models\Facility;
+use App\Models\FacilityImage;
 use App\Services\FacilityImageService;
-use App\Services\FacilityService;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 
+/**
+ * Routes use scoped bindings, so an {image} that belongs to another facility is a 404.
+ */
 class FacilityImageController extends Controller
 {
-    protected FacilityImageService $facilityImageService;
-    protected FacilityService $facilityService;
-
     public function __construct(
-        FacilityImageService $facilityImageService,
-        FacilityService $facilityService,
+        protected FacilityImageService $facilityImageService,
     ) {
-        $this->facilityImageService = $facilityImageService;
-        $this->facilityService = $facilityService;
-    }
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        try {
-            // Call the service to get all facility images
-            $facilityImages = $this->facilityImageService->getAll();
-
-            return ApiResponse::success(
-                'Facility images retrieved successfully.',
-                $facilityImages,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to retrieve facility images.',
-                $e->getMessage(),
-            );
-        }
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(StoreRequest $request)
+    public function index(Facility $facility): JsonResponse
     {
-        try {
-            // Call the service to upload a new facility image
-            $facilityImage = $this->facilityImageService->upload(
-                $request->only([
-                    'id',
-                    'image',
-                    'alt_text',
-                ]),
-            );
-
-            return ApiResponse::success(
-                'Facility image uploaded successfully.',
-                $facilityImage,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to upload facility image.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success(
+            'Facility images retrieved successfully.',
+            FacilityImageResource::collection($this->facilityImageService->getByFacility($facility)),
+        );
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $facility, string $id)
+    public function store(StoreRequest $request, Facility $facility): JsonResponse
     {
-        try {
-            $facility = $this->facilityService->getById($facility);
-            $facilityImage = $this->facilityImageService->getByFacilityIdAndImageId($facility->id, $id);
+        $image = $this->facilityImageService->upload(
+            $facility,
+            $request->file('image'),
+            $request->validated('alt_text'),
+        );
 
-            return ApiResponse::success(
-                'Facility image retrieved successfully.',
-                $facilityImage,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to retrieve facility image.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success('Facility image uploaded successfully.', new FacilityImageResource($image), 201);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $facility, string $id)
+    public function show(Facility $facility, FacilityImage $image): JsonResponse
     {
-        try {
-            $facility = $this->facilityService->getById($facility);
-            $facilityImage = $this->facilityImageService->update($id, $request->only(['is_primary']));
-
-            return ApiResponse::success(
-                'Facility image updated successfully.',
-                $facilityImage,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to update facility image.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success('Facility image retrieved successfully.', new FacilityImageResource($image));
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $facility, string $id)
+    public function update(UpdateRequest $request, Facility $facility, FacilityImage $image): JsonResponse
     {
-        try {
-            $facility = $this->facilityService->getById($facility);
-            $this->facilityImageService->delete($id);
+        $image = $this->facilityImageService->update($image, $request->validated());
 
-            return ApiResponse::success(
-                'Facility image deleted successfully.',
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to delete facility image.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success('Facility image updated successfully.', new FacilityImageResource($image));
+    }
+
+    public function destroy(Facility $facility, FacilityImage $image): JsonResponse
+    {
+        $this->authorize('update', $facility);
+
+        $this->facilityImageService->delete($image);
+
+        return ApiResponse::success('Facility image deleted successfully.');
+    }
+
+    public function sort(SortRequest $request, Facility $facility, FacilityImage $image): JsonResponse
+    {
+        $this->facilityImageService->move($image, $request->validated('sort_order'));
+
+        return ApiResponse::success(
+            'Facility image moved successfully.',
+            FacilityImageResource::collection($this->facilityImageService->getByFacility($facility)),
+        );
     }
 }

@@ -4,23 +4,22 @@ namespace App\Repositories;
 
 use App\Contracts\Repositories\CourtRepositoryInterface;
 use App\Models\Court;
+use Illuminate\Support\Collection;
 
 class CourtRepository extends BaseRepository implements CourtRepositoryInterface
 {
     public function __construct(Court $model)
     {
-        return parent::__construct($model);
+        parent::__construct($model);
     }
 
-    public function getCourtsByFacilityId(string $facilityId)
+    public function getCourtsByFacilityId(int $facilityId): Collection
     {
-        return $this->model->where('facility_id', $facilityId)->get();
-    }
-
-    public function getCourtByOwnerId(string $ownerId)
-    {
-        return $this->model
-            ->leftJoin('facilities', 'courts.facility_id', '=', 'facilities.id')
-            ->where('owner_id', $ownerId)->get();
+        return $this->query()
+            ->with('sport')
+            ->where('facility_id', $facilityId)
+            ->orderBy('court_number')
+            ->orderBy('name')
+            ->get();
     }
 }

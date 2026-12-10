@@ -6,111 +6,56 @@ use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CourtController\StoreRequest;
 use App\Http\Requests\CourtController\UpdateRequest;
+use App\Http\Resources\CourtResource;
 use App\Models\Court;
+use App\Models\Facility;
 use App\Services\CourtService;
+use Illuminate\Http\JsonResponse;
 
+/**
+ * Shallow nesting: list/create under /facilities/{facility}/courts,
+ * show/update/delete at /courts/{court}.
+ */
 class CourtController extends Controller
 {
-    protected CourtService $courtService;
-
-    public function __construct(CourtService $courtService)
-    {
-        $this->courtService = $courtService;
-    }
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        try {
-            $courts = $this->courtService->getCourtByOwnerId(auth()->id());
-            return ApiResponse::success(
-                'Courts retrieved successfully.',
-                $courts,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to retrieve courts.',
-                $e->getMessage(),
-            );
-        }
+    public function __construct(
+        protected CourtService $courtService,
+    ) {
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(StoreRequest $request)
+    public function index(Facility $facility): JsonResponse
     {
-        try {
-            $data = $request->all();
-            $court = $this->courtService->create($data);
-            return ApiResponse::success(
-                'Court created successfully.',
-                $court,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to create court.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success(
+            'Courts retrieved successfully.',
+            CourtResource::collection($this->courtService->getByFacility($facility)),
+        );
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function store(StoreRequest $request, Facility $facility): JsonResponse
     {
-        try {
-            $court = $this->courtService->getById($id);
-            return ApiResponse::success(
-                'Court retrieved successfully.',
-                $court,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to retrieve court.',
-                $e->getMessage(),
-            );
-        }
+        $court = $this->courtService->create($facility, $request->validated());
+
+        return ApiResponse::success('Court created successfully.', new CourtResource($court), 201);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateRequest $request, Court $court)
+    public function show(Court $court): JsonResponse
     {
-        try {
-            $data = $request->all();
-            $court = $this->courtService->update($court, $data);
-            return ApiResponse::success(
-                'Court updated successfully.',
-                $court,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to update court.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success('Court retrieved successfully.', new CourtResource($court->load('sport')));
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Court $court)
+    public function update(UpdateRequest $request, Court $court): JsonResponse
     {
-        try {
-            $this->courtService->delete($court);
-            return ApiResponse::success(
-                'Court deleted successfully.',
-                null,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to delete court.',
-                $e->getMessage(),
-            );
-        }
+        $court = $this->courtService->update($court, $request->validated());
+
+        return ApiResponse::success('Court updated successfully.', new CourtResource($court));
+    }
+
+    public function destroy(Court $court): JsonResponse
+    {
+        $this->authorize('delete', $court);
+
+        $this->courtService->delete($court);
+
+        return ApiResponse::success('Court deleted successfully.');
     }
 }

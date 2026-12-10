@@ -5,51 +5,36 @@ namespace App\Http\Controllers\Court;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CourtScheduleRuleController\StoreRequest;
+use App\Http\Resources\CourtScheduleRuleResource;
+use App\Models\Court;
 use App\Services\CourtScheduleRuleService;
+use Illuminate\Http\JsonResponse;
 
 class CourtScheduleRuleController extends Controller
 {
-    public function __construct(CourtScheduleRuleService $courtScheduleRuleService)
+    public function __construct(
+        protected CourtScheduleRuleService $courtScheduleRuleService,
+    ) {
+    }
+
+    public function index(Court $court): JsonResponse
     {
-        $this->courtScheduleRuleService = $courtScheduleRuleService;
+        return ApiResponse::success(
+            'Court schedule rules retrieved successfully.',
+            CourtScheduleRuleResource::collection($this->courtScheduleRuleService->getByCourt($court)),
+        );
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Creates or replaces the rule for each day sent.
      */
-    public function store(StoreRequest $request)
+    public function store(StoreRequest $request, Court $court): JsonResponse
     {
-        try {
-            $courtScheduelRules = $this->courtScheduleRuleService->create($request->all());
+        $rules = $this->courtScheduleRuleService->upsert($court, $request->validated('schedules'));
 
-            return ApiResponse::success(
-                'Court Schedule rule created successfully.',
-                $courtScheduelRules,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to created court schedule rule.',
-                $e->getMessage(),
-            );
-        }
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        try {
-            $schedules = $this->courtScheduleRuleService->getByCourtId($id);
-            return ApiResponse::success(
-                'Success message',
-                $schedules,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to retrieve data.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success(
+            'Court schedule rules saved successfully.',
+            CourtScheduleRuleResource::collection($rules),
+        );
     }
 }

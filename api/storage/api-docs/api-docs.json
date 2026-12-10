@@ -12,14 +12,94 @@
         }
     ],
     "paths": {
+        "/auth/register": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Register a customer",
+                "description": "Creates a customer account and returns a token.",
+                "operationId": "c90215168e5818dd0523fdea7ff6178f",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "email",
+                                    "password",
+                                    "password_confirmation"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Juan Dela Cruz",
+                                        "maxLength": 255
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "juan@example.com"
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "example": "09171234567",
+                                        "nullable": true,
+                                        "maxLength": 20
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "password123",
+                                        "minLength": 8
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "password123"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Registered",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Registration successful."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/AuthToken"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": []
+            }
+        },
         "/auth/login": {
             "post": {
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "Login",
-                "description": "Authenticates a user and returns a Sanctum access token. Supported roles: admin, facility-owner, facility-staff, and customer.",
-                "operationId": "f0a9f8068ad622e063c6027833fac9a5",
+                "summary": "Log in",
+                "description": "Any role can log in here.",
+                "operationId": "9b36fa23e52a97456d020e275065ffd8",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -45,28 +125,28 @@
                             },
                             "examples": {
                                 "Admin": {
-                                    "summary": "System Administrator",
+                                    "summary": "Seeded admin",
                                     "value": {
                                         "email": "admin@celestialcourts.test",
                                         "password": "password"
                                     }
                                 },
                                 "Facility Owner": {
-                                    "summary": "Facility Owner",
+                                    "summary": "Seeded facility owner",
                                     "value": {
                                         "email": "owner@celestialcourts.test",
                                         "password": "password"
                                     }
                                 },
                                 "Facility Staff": {
-                                    "summary": "Facility Staff",
+                                    "summary": "Seeded facility staff",
                                     "value": {
                                         "email": "staff@celestialcourts.test",
                                         "password": "password"
                                     }
                                 },
                                 "Customer": {
-                                    "summary": "Test Customer",
+                                    "summary": "Seeded customer",
                                     "value": {
                                         "email": "customer@celestialcourts.test",
                                         "password": "password"
@@ -78,13 +158,286 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Login successful"
+                        "description": "Logged in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Login successful."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/AuthToken"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
                     },
                     "401": {
-                        "description": "Invalid email or password"
+                        "description": "Invalid email or password",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Account deactivated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
                     },
                     "422": {
-                        "description": "Validation error"
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/auth/facility-owner/login": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Log in to the owner app",
+                "description": "Same as /auth/login, but only facility owners and facility staff are accepted.",
+                "operationId": "907df1605466eb6250b4e20449ef1888",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email",
+                                    "password"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "owner@celestialcourts.test"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "password"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Logged in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Login successful."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/AuthToken"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid email or password",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Account deactivated, or not an owner or staff member",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/auth/me": {
+            "get": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Current user",
+                "operationId": "6c188d8b9c04259f2eb60a6dd677be50",
+                "responses": {
+                    "200": {
+                        "description": "The signed-in user",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/User"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    }
+                }
+            }
+        },
+        "/auth/profile": {
+            "put": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Update profile",
+                "operationId": "5c81ec606e2da2a5bd1b7e84b3e352f9",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "email"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Juan Dela Cruz",
+                                        "maxLength": 255
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "juan@example.com"
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "example": "09171234567",
+                                        "nullable": true,
+                                        "maxLength": 20
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated user",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Profile updated successfully."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/User"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/auth/password": {
+            "put": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Change password",
+                "description": "Signs out every other device (their tokens are revoked). The current token keeps working.",
+                "operationId": "86971c8488399dab10939f0fc06f8bdf",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "current_password",
+                                    "password",
+                                    "password_confirmation"
+                                ],
+                                "properties": {
+                                    "current_password": {
+                                        "type": "string",
+                                        "format": "password"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "minLength": 8
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "format": "password"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Password changed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 }
             }
@@ -94,90 +447,868 @@
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "Logout user",
-                "description": "Revokes the current Sanctum access token.",
-                "operationId": "e5a9af688ec3e3c1a8f3cbdc5e7cdfe2",
+                "summary": "Log out",
+                "description": "Revokes the token used for this request.",
+                "operationId": "83b4210f04fe8c4c0e8c2a6049cf7d3d",
                 "responses": {
                     "200": {
-                        "description": "Logout successful"
+                        "description": "Logged out",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
                     },
                     "401": {
-                        "description": "Unauthenticated"
+                        "$ref": "#/components/responses/Unauthenticated"
                     }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
+                }
             }
         },
-        "/auth/me": {
+        "/facilities/{facility}/courts": {
             "get": {
                 "tags": [
-                    "Authentication"
+                    "Courts"
                 ],
-                "summary": "Get authenticated user",
-                "description": "Returns the currently authenticated user.",
-                "operationId": "a64fa2b3b41e9fd6b34bf86bdedc2878",
+                "summary": "List a facility's courts",
+                "operationId": "9e028fdc2e236d743cc7a58614e08437",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "Authenticated user"
+                        "description": "Courts, by court number then name",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Court"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
                     },
                     "401": {
-                        "description": "Unauthenticated"
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
                     }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/auth/register": {
+                }
+            },
             "post": {
                 "tags": [
-                    "Authentication"
+                    "Courts"
                 ],
-                "summary": "Register a new user",
-                "description": "Creates a new customer account.",
-                "operationId": "73646fb4f298970d37797de27f4c761a",
+                "summary": "Add a court (owner)",
+                "operationId": "091b18701170e5de288ce5ed1e77e778",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CourtInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Court"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/courts/{court}": {
+            "get": {
+                "tags": [
+                    "Courts"
+                ],
+                "summary": "Get a court",
+                "operationId": "8c9ffb0f8ce127e431e85fa360fe0340",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The court",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Court"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Courts"
+                ],
+                "summary": "Update a court (owner)",
+                "description": "A court cannot be moved to another facility.",
+                "operationId": "9a62944a589f32583a2f7bc44d31f04a",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CourtInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Court"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Courts"
+                ],
+                "summary": "Delete a court (owner)",
+                "operationId": "05ff8814e3cdf76514c9243c14162390",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/courts/{court}/schedule-rules": {
+            "get": {
+                "tags": [
+                    "Court schedule rules"
+                ],
+                "summary": "List a court's schedule rules",
+                "operationId": "d1d1b21dfaa769adc11c4407aa9fff32",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Rules, Monday first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CourtScheduleRule"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Court schedule rules"
+                ],
+                "summary": "Save schedule rules (owner)",
+                "description": "Creates or replaces the rule for each day sent; other days are left alone. Times use HH:MM.",
+                "operationId": "8778eb0b15e1a0fb374826c1533e157d",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "name",
-                                    "email",
-                                    "password",
-                                    "password_confirmation"
+                                    "schedules"
                                 ],
                                 "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "example": "John Doe"
+                                    "schedules": {
+                                        "type": "array",
+                                        "items": {
+                                            "required": [
+                                                "day_of_week",
+                                                "start_time",
+                                                "end_time"
+                                            ],
+                                            "properties": {
+                                                "day_of_week": {
+                                                    "type": "integer",
+                                                    "example": 1,
+                                                    "maximum": 7,
+                                                    "minimum": 1
+                                                },
+                                                "start_time": {
+                                                    "type": "string",
+                                                    "example": "08:00"
+                                                },
+                                                "end_time": {
+                                                    "type": "string",
+                                                    "example": "20:00"
+                                                },
+                                                "effective_from": {
+                                                    "type": "string",
+                                                    "format": "date",
+                                                    "nullable": true
+                                                },
+                                                "effective_until": {
+                                                    "type": "string",
+                                                    "format": "date",
+                                                    "nullable": true
+                                                },
+                                                "is_active": {
+                                                    "type": "boolean",
+                                                    "example": true
+                                                }
+                                            },
+                                            "type": "object"
+                                        },
+                                        "maxItems": 7,
+                                        "minItems": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "All of the court's rules after saving",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CourtScheduleRule"
+                                            }
+                                        }
                                     },
-                                    "email": {
-                                        "type": "string",
-                                        "format": "email",
-                                        "example": "john@example.com"
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/facilities": {
+            "get": {
+                "tags": [
+                    "Facilities"
+                ],
+                "summary": "List facilities",
+                "operationId": "8254b32631b4c7fbec321b777c5a5838",
+                "parameters": [
+                    {
+                        "name": "mine",
+                        "in": "query",
+                        "description": "Set to 1 to list only facilities you own.",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Facilities, by name",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Facility"
+                                            }
+                                        }
                                     },
-                                    "phone": {
-                                        "type": "string",
-                                        "example": "09171234567",
-                                        "nullable": true
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Facilities"
+                ],
+                "summary": "Create a facility (facility owner)",
+                "description": "The signed-in user becomes the owner.",
+                "operationId": "402f02e3aa32e9d6e18f9a28a8eff97c",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FacilityInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Facility"
+                                        }
                                     },
-                                    "password": {
-                                        "type": "string",
-                                        "format": "password",
-                                        "example": "password123"
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/facilities/{facility}": {
+            "get": {
+                "tags": [
+                    "Facilities"
+                ],
+                "summary": "Get a facility with its courts, images, hours and amenities",
+                "operationId": "efe53a563d034b2f21d84db292642053",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The facility",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/FacilityDetail"
+                                        }
                                     },
-                                    "password_confirmation": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Facilities"
+                ],
+                "summary": "Update a facility (owner)",
+                "operationId": "cb5f46c7a69188727f707f6c3dc8210b",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/FacilityInput"
+                                    },
+                                    {
+                                        "properties": {
+                                            "is_active": {
+                                                "type": "boolean"
+                                            }
+                                        },
+                                        "type": "object"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Facility"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Facilities"
+                ],
+                "summary": "Delete a facility (owner)",
+                "operationId": "976af0e1d630458b8ba49797cbabf619",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/facilities/{facility}/operating-hours": {
+            "get": {
+                "tags": [
+                    "Operating hours"
+                ],
+                "summary": "Get operating hours",
+                "operationId": "2b0c0a84954dbf06cda0ea9ad3fca6f9",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "One row per saved day, Monday first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/OperatingHour"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Operating hours"
+                ],
+                "summary": "Save the whole week (owner)",
+                "description": "Send all seven days. A day with null open/close times is closed. Times use HH:MM.",
+                "operationId": "5a8cf1de44f06b617f6715d546832152",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "array",
+                                "items": {
+                                    "required": [
+                                        "day_of_week"
+                                    ],
+                                    "properties": {
+                                        "day_of_week": {
+                                            "type": "integer",
+                                            "maximum": 7,
+                                            "minimum": 1
+                                        },
+                                        "open_time": {
+                                            "type": "string",
+                                            "example": "08:00",
+                                            "nullable": true
+                                        },
+                                        "close_time": {
+                                            "type": "string",
+                                            "example": "22:00",
+                                            "nullable": true
+                                        }
+                                    },
+                                    "type": "object"
+                                },
+                                "maxItems": 7,
+                                "minItems": 7
+                            },
+                            "example": [
+                                {
+                                    "day_of_week": 1,
+                                    "open_time": "08:00",
+                                    "close_time": "22:00"
+                                },
+                                {
+                                    "day_of_week": 2,
+                                    "open_time": "08:00",
+                                    "close_time": "22:00"
+                                },
+                                {
+                                    "day_of_week": 3,
+                                    "open_time": "08:00",
+                                    "close_time": "22:00"
+                                },
+                                {
+                                    "day_of_week": 4,
+                                    "open_time": "08:00",
+                                    "close_time": "22:00"
+                                },
+                                {
+                                    "day_of_week": 5,
+                                    "open_time": "08:00",
+                                    "close_time": "23:00"
+                                },
+                                {
+                                    "day_of_week": 6,
+                                    "open_time": "07:00",
+                                    "close_time": "23:00"
+                                },
+                                {
+                                    "day_of_week": 7,
+                                    "open_time": null,
+                                    "close_time": null
+                                }
+                            ]
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Saved",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Operating hours saved successfully."
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/OperatingHour"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/facilities/{facility}/images": {
+            "get": {
+                "tags": [
+                    "Facility images"
+                ],
+                "summary": "List a facility's images",
+                "operationId": "fbc4dc340596216d9a7dcc33f045776b",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Images, by sort_order",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/FacilityImage"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Facility images"
+                ],
+                "summary": "Upload an image (owner)",
+                "description": "Added at the end. The first image of a facility becomes its primary image.",
+                "operationId": "4f3f2d0c89816293fbb9a57d9c81bffd",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "image"
+                                ],
+                                "properties": {
+                                    "image": {
+                                        "description": "JPEG, PNG or WebP, up to 5 MB.",
                                         "type": "string",
-                                        "format": "password",
-                                        "example": "password123"
+                                        "format": "binary"
+                                    },
+                                    "alt_text": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 255
                                     }
                                 },
                                 "type": "object"
@@ -187,16 +1318,1075 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Registration successful"
+                        "description": "Uploaded",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/FacilityImage"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
                     },
                     "422": {
-                        "description": "Validation error"
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/facilities/{facility}/images/{image}": {
+            "get": {
+                "tags": [
+                    "Facility images"
+                ],
+                "summary": "Get an image",
+                "operationId": "7dc96de209399a84b9d0cae167ac7bce",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/ImageId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The image",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/FacilityImage"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Facility images"
+                ],
+                "summary": "Update an image (owner)",
+                "description": "Setting is_primary to true makes every other image of the facility non-primary.",
+                "operationId": "1685f3a02fdd71d25cf2597c7e2f8102",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/ImageId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "is_primary": {
+                                        "type": "boolean",
+                                        "example": true
+                                    },
+                                    "alt_text": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/FacilityImage"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Facility images"
+                ],
+                "summary": "Delete an image (owner)",
+                "description": "Deletes the file too. Later images move up one place; if it was primary, the new first image becomes primary.",
+                "operationId": "d3a59ec4247eda5544f9dd0c3223c09b",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/ImageId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/facilities/{facility}/images/{image}/sort": {
+            "post": {
+                "tags": [
+                    "Facility images"
+                ],
+                "summary": "Move an image (owner)",
+                "description": "Moves the image to sort_order (1-based) and shifts the others. Positions past the end go last.",
+                "operationId": "bdb69bdddd7420348c254f2c00bb53f5",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/ImageId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "sort_order"
+                                ],
+                                "properties": {
+                                    "sort_order": {
+                                        "type": "integer",
+                                        "example": 1,
+                                        "minimum": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "All of the facility's images in their new order",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/FacilityImage"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/sports": {
+            "get": {
+                "tags": [
+                    "Sports"
+                ],
+                "summary": "List sports",
+                "operationId": "a88f4ac08137bb75cd3a68867f54da88",
+                "responses": {
+                    "200": {
+                        "description": "All sports, by name",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Sport"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Sports"
+                ],
+                "summary": "Create a sport (admin)",
+                "operationId": "bc31d81de2a29fa1eaf32deea3ca197c",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "description": "Unique.",
+                                        "type": "string",
+                                        "example": "Tennis",
+                                        "maxLength": 255
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Sport"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/sports/{sport}": {
+            "get": {
+                "tags": [
+                    "Sports"
+                ],
+                "summary": "Get a sport",
+                "operationId": "53b9e739f3c5fd3f4b8478bbf18f1259",
+                "parameters": [
+                    {
+                        "name": "sport",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The sport",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Sport"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Sports"
+                ],
+                "summary": "Update a sport (admin)",
+                "operationId": "2fcefae84fe4fa15b9e0d444b82aa527",
+                "parameters": [
+                    {
+                        "name": "sport",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "is_active": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Sport"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Sports"
+                ],
+                "summary": "Delete a sport (admin)",
+                "operationId": "a8b51c715cc48589df38db4bf8bb55a6",
+                "parameters": [
+                    {
+                        "name": "sport",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
                     }
                 }
             }
         }
     },
     "components": {
+        "schemas": {
+            "Amenity": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Parking"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "example": "parking"
+                    }
+                },
+                "type": "object"
+            },
+            "AuthToken": {
+                "properties": {
+                    "user": {
+                        "$ref": "#/components/schemas/User"
+                    },
+                    "token": {
+                        "type": "string",
+                        "example": "1|abcdef..."
+                    }
+                },
+                "type": "object"
+            },
+            "CourtInput": {
+                "required": [
+                    "sport_id",
+                    "name"
+                ],
+                "properties": {
+                    "sport_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "description": "Unique per facility and sport.",
+                        "type": "string",
+                        "example": "Court A",
+                        "maxLength": 255
+                    },
+                    "court_number": {
+                        "type": "integer",
+                        "example": 1,
+                        "nullable": true,
+                        "minimum": 1
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "is_active": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                },
+                "type": "object"
+            },
+            "CourtScheduleRule": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "court_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "day_of_week": {
+                        "type": "integer",
+                        "example": 1,
+                        "maximum": 7,
+                        "minimum": 1
+                    },
+                    "start_time": {
+                        "type": "string",
+                        "example": "08:00"
+                    },
+                    "end_time": {
+                        "type": "string",
+                        "example": "20:00"
+                    },
+                    "effective_from": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "effective_until": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "is_active": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                },
+                "type": "object"
+            },
+            "Court": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "facility_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "sport_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Court A"
+                    },
+                    "court_number": {
+                        "type": "integer",
+                        "example": 1,
+                        "nullable": true
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "is_active": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "sport": {
+                        "$ref": "#/components/schemas/Sport"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "FacilityDetail": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/Facility"
+                    },
+                    {
+                        "properties": {
+                            "images": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/FacilityImage"
+                                }
+                            },
+                            "amenities": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/Amenity"
+                                }
+                            },
+                            "courts": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/Court"
+                                }
+                            },
+                            "operating_hours": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/OperatingHour"
+                                }
+                            }
+                        },
+                        "type": "object"
+                    }
+                ]
+            },
+            "FacilityImage": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "facility_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "url": {
+                        "type": "string",
+                        "example": "http://localhost:8081/storage/facilities/1/abc.jpg"
+                    },
+                    "alt_text": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "sort_order": {
+                        "description": "Position, 1-based, no gaps.",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "is_primary": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                },
+                "type": "object"
+            },
+            "FacilityInput": {
+                "required": [
+                    "name",
+                    "address",
+                    "city",
+                    "province",
+                    "postal_code"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "example": "Sunrise Badminton Hub",
+                        "maxLength": 255
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "address": {
+                        "type": "string",
+                        "example": "123 Rizal Ave",
+                        "maxLength": 255
+                    },
+                    "city": {
+                        "type": "string",
+                        "example": "Makati",
+                        "maxLength": 100
+                    },
+                    "province": {
+                        "type": "string",
+                        "example": "Metro Manila",
+                        "maxLength": 100
+                    },
+                    "postal_code": {
+                        "type": "string",
+                        "example": "1200",
+                        "maxLength": 20
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "example": 14.5547,
+                        "nullable": true,
+                        "maximum": 90,
+                        "minimum": -90
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "example": 121.0244,
+                        "nullable": true,
+                        "maximum": 180,
+                        "minimum": -180
+                    },
+                    "phone": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 20
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "Facility": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "owner_id": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Celestial Sports Center"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "example": "celestial-sports-center"
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "address": {
+                        "type": "string",
+                        "example": "123 Rizal Ave"
+                    },
+                    "city": {
+                        "type": "string",
+                        "example": "Makati"
+                    },
+                    "province": {
+                        "type": "string",
+                        "example": "Metro Manila",
+                        "nullable": true
+                    },
+                    "postal_code": {
+                        "type": "string",
+                        "example": "1200",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 14.5547,
+                        "nullable": true
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 121.0244,
+                        "nullable": true
+                    },
+                    "phone": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "is_active": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "Message": {
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Done."
+                    }
+                },
+                "type": "object"
+            },
+            "OperatingHour": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "day_of_week": {
+                        "description": "1 = Monday ... 7 = Sunday",
+                        "type": "integer",
+                        "example": 1,
+                        "maximum": 7,
+                        "minimum": 1
+                    },
+                    "open_time": {
+                        "type": "string",
+                        "example": "08:00",
+                        "nullable": true
+                    },
+                    "close_time": {
+                        "type": "string",
+                        "example": "22:00",
+                        "nullable": true
+                    },
+                    "is_closed": {
+                        "type": "boolean",
+                        "example": false
+                    }
+                },
+                "type": "object"
+            },
+            "Sport": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Badminton"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "example": "badminton"
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "is_active": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                },
+                "type": "object"
+            },
+            "User": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Juan Dela Cruz"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "juan@example.com"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "example": "09171234567",
+                        "nullable": true
+                    },
+                    "roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "admin",
+                                "facility-owner",
+                                "facility-staff",
+                                "customer"
+                            ]
+                        },
+                        "example": [
+                            "customer"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "ValidationError": {
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "The given data was invalid."
+                    },
+                    "errors": {
+                        "type": "object",
+                        "example": {
+                            "email": [
+                                "The email field is required."
+                            ]
+                        },
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "type": "object"
+            }
+        },
+        "responses": {
+            "Forbidden": {
+                "description": "Signed in, but not allowed (wrong role, or not the owner)",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Message"
+                        },
+                        "example": {
+                            "message": "This action is unauthorized."
+                        }
+                    }
+                }
+            },
+            "NotFound": {
+                "description": "Resource not found",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Message"
+                        },
+                        "example": {
+                            "message": "Resource not found."
+                        }
+                    }
+                }
+            },
+            "Unauthenticated": {
+                "description": "Missing or invalid token",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Message"
+                        },
+                        "example": {
+                            "message": "Unauthenticated."
+                        }
+                    }
+                }
+            },
+            "ValidationError": {
+                "description": "Validation failed",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        }
+                    }
+                }
+            }
+        },
+        "parameters": {
+            "CourtId": {
+                "name": "court",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "integer"
+                }
+            },
+            "FacilityId": {
+                "name": "facility",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "integer"
+                }
+            },
+            "ImageId": {
+                "name": "image",
+                "in": "path",
+                "description": "Must belong to the facility in the path, or the response is 404.",
+                "required": true,
+                "schema": {
+                    "type": "integer"
+                }
+            }
+        },
         "securitySchemes": {
             "sanctum": {
                 "type": "http",
@@ -215,6 +2405,30 @@
         {
             "name": "Authentication",
             "description": "Authentication"
+        },
+        {
+            "name": "Courts",
+            "description": "Courts"
+        },
+        {
+            "name": "Court schedule rules",
+            "description": "Court schedule rules"
+        },
+        {
+            "name": "Facilities",
+            "description": "Facilities"
+        },
+        {
+            "name": "Operating hours",
+            "description": "Operating hours"
+        },
+        {
+            "name": "Facility images",
+            "description": "Facility images"
+        },
+        {
+            "name": "Sports",
+            "description": "Sports"
         }
     ]
 }

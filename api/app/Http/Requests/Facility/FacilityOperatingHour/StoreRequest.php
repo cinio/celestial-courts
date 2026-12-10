@@ -6,9 +6,12 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreRequest extends FormRequest
 {
+    /**
+     * Ownership is checked here so a non-owner gets 403 before any validation.
+     */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()->can('update', $this->route('facility'));
     }
 
     public function rules(): array

@@ -5,36 +5,34 @@ namespace App\Http\Requests\CourtController;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * POST /facilities/{facility}/courts: the facility comes from the route.
+ */
 class StoreRequest extends FormRequest
 {
     /**
-     * Determine if the user is authorized to make this request.
+     * Ownership is checked here so a non-owner gets 403 before any validation.
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()->can('update', $this->route('facility'));
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-            'facility_id' => 'required|exists:facilities,id',
-            'sport_id' => 'required|exists:sports,id',
+            'sport_id' => ['required', 'integer', Rule::exists('sports', 'id')->withoutTrashed()],
             'name' => [
                 'required',
                 'string',
                 'max:255',
                 Rule::unique('courts', 'name')
-                    ->where('facility_id', $this->facility_id)
-                    ->where('sport_id', $this->sport_id),
+                    ->where('facility_id', $this->route('facility')->id)
+                    ->where('sport_id', $this->input('sport_id')),
             ],
-            'court_number' => 'required|integer',
-            'description' => 'nullable|string',
+            'court_number' => ['nullable', 'integer', 'min:1'],
+            'description' => ['nullable', 'string'],
+            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

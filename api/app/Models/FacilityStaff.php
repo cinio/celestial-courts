@@ -17,7 +17,7 @@ class FacilityStaff extends Model
     protected $fillable = [
         'facility_id',
         'user_id',
-        'role',
+        'position',
         'is_active',
     ];
 
