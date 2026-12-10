@@ -68,6 +68,14 @@ return [
     'timezone' => 'UTC',
 
     /*
+    | Facilities' local timezone. Booking-related date-times (court blocks,
+    | later bookings) are wall-clock times in this zone, stored without
+    | conversion, and compared against "now" in this zone.
+    */
+
+    'local_timezone' => env('APP_LOCAL_TIMEZONE', 'Asia/Manila'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

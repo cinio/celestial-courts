@@ -20,15 +20,15 @@ class FacilityController extends Controller
     }
 
     /**
-     * ?mine=1 lists only the facilities the current user owns.
+     * ?mine=1 lists only the facilities the current user owns or works at.
      */
     public function index(Request $request): JsonResponse
     {
-        $ownerId = $request->boolean('mine') ? $request->user()->id : null;
+        $member = $request->boolean('mine') ? $request->user() : null;
 
         return ApiResponse::success(
             'Facilities retrieved successfully.',
-            FacilityResource::collection($this->facilityService->getAll($ownerId)),
+            FacilityResource::collection($this->facilityService->getAll($member)),
         );
     }
 

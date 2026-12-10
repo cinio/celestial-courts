@@ -37,6 +37,7 @@ class FacilityTest extends TestCase
             ->assertJsonPath('data.name', 'Sunrise Badminton Hub')
             ->assertJsonPath('data.slug', 'sunrise-badminton-hub')
             ->assertJsonPath('data.owner_id', $owner->id)
+            ->assertJsonPath('data.is_active', true)
             ->assertJsonPath('data.latitude', 14.5547);
     }
 

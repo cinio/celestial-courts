@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Facility;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Facility\FacilityOperatingHour\StoreRequest;
+use App\Http\Requests\Facility\FacilityOperatingHour\UpdateRequest;
 use App\Http\Resources\FacilityOperatingHourResource;
 use App\Models\Facility;
+use App\Models\FacilityOperatingHour;
 use App\Services\FacilityOperatingHourService;
 use Illuminate\Http\JsonResponse;
 
@@ -36,5 +38,38 @@ class FacilityOperatingHoursController extends Controller
             'Operating hours saved successfully.',
             FacilityOperatingHourResource::collection($hours),
         );
+    }
+
+    public function show(Facility $facility, FacilityOperatingHour $operatingHour): JsonResponse
+    {
+        return ApiResponse::success(
+            'Operating hours retrieved successfully.',
+            new FacilityOperatingHourResource($operatingHour),
+        );
+    }
+
+    /**
+     * Change one day. Null times close it.
+     */
+    public function update(UpdateRequest $request, Facility $facility, FacilityOperatingHour $operatingHour): JsonResponse
+    {
+        $operatingHour = $this->facilityOperatingHourService->update($operatingHour, $request->validated());
+
+        return ApiResponse::success(
+            'Operating hours updated successfully.',
+            new FacilityOperatingHourResource($operatingHour),
+        );
+    }
+
+    /**
+     * A day without a row is closed.
+     */
+    public function destroy(Facility $facility, FacilityOperatingHour $operatingHour): JsonResponse
+    {
+        $this->authorize('manageSchedules', $facility);
+
+        $this->facilityOperatingHourService->delete($operatingHour);
+
+        return ApiResponse::success('Operating hours deleted successfully.');
     }
 }

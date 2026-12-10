@@ -2,10 +2,14 @@
 
 namespace Database\Seeders;
 
+use App\Enums\StaffPermission;
 use App\Enums\UserRole;
 use App\Models\Amenity;
+use App\Models\CancellationPolicy;
 use App\Models\Court;
+use App\Models\CourtPricingRule;
 use App\Models\Facility;
+use App\Models\FacilityStaff;
 use App\Models\Sport;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -14,12 +18,12 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(RoleSeeder::class);
+        $this->call([RoleSeeder::class, PermissionSeeder::class]);
 
         // Demo users, one per role (password: "password")
         $admin = $this->demoUser('System Administrator', 'admin@celestialcourts.test', UserRole::Admin);
         $owner = $this->demoUser('Facility Owner', 'owner@celestialcourts.test', UserRole::FacilityOwner);
-        $this->demoUser('Facility Staff', 'staff@celestialcourts.test', UserRole::FacilityStaff);
+        $staff = $this->demoUser('Facility Staff', 'staff@celestialcourts.test', UserRole::FacilityStaff);
         $this->demoUser('Test Customer', 'customer@celestialcourts.test', UserRole::Customer);
 
         // Sports
@@ -82,6 +86,51 @@ class DatabaseSeeder extends Seeder
                 ['court_number' => $number, 'is_active' => true],
             );
         }
+
+        // Prices: base rate plus weekday-evening and weekend peaks
+        foreach ($sportsCenter->courts as $court) {
+            $this->price($court, 'Base price', null, null, null, '300.00');
+
+            foreach (range(1, 5) as $weekday) {
+                $this->price($court, 'Weekday evening peak', $weekday, '18:00', '22:00', '450.00');
+            }
+
+            foreach ([6, 7] as $weekend) {
+                $this->price($court, 'Weekend', $weekend, null, null, '400.00');
+            }
+        }
+
+        foreach ($arena->courts as $court) {
+            $this->price($court, 'Base price', null, null, null, '350.00');
+        }
+
+        // Cancellation policy: full refund 24h+ before, half 6h+ before
+        $policy = CancellationPolicy::firstOrCreate(
+            ['facility_id' => $sportsCenter->id, 'name' => 'Standard'],
+            ['description' => 'Full refund up to 24 hours before, 50% up to 6 hours before.', 'is_default' => true],
+        );
+
+        if ($policy->wasRecentlyCreated) {
+            $policy->rules()->createMany([
+                ['hours_before_booking' => 24, 'refund_percentage' => 100, 'priority' => 0],
+                ['hours_before_booking' => 6, 'refund_percentage' => 50, 'priority' => 1],
+            ]);
+        }
+
+        // The demo staff member runs schedules at the sports center
+        $membership = FacilityStaff::firstOrCreate(
+            ['facility_id' => $sportsCenter->id, 'user_id' => $staff->id],
+            ['position' => 'Front desk', 'is_active' => true],
+        );
+        $membership->syncPermissions([StaffPermission::ManageSchedules]);
+    }
+
+    private function price(Court $court, string $name, ?int $day, ?string $start, ?string $end, string $price): void
+    {
+        CourtPricingRule::firstOrCreate(
+            ['court_id' => $court->id, 'name' => $name, 'day_of_week' => $day],
+            ['start_time' => $start, 'end_time' => $end, 'price' => $price],
+        );
     }
 
     private function demoUser(string $name, string $email, UserRole $role): User

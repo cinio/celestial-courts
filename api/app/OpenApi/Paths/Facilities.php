@@ -9,7 +9,7 @@ use OpenApi\Attributes as OA;
     summary: 'List facilities',
     tags: ['Facilities'],
     parameters: [
-        new OA\Parameter(name: 'mine', in: 'query', required: false, description: 'Set to 1 to list only facilities you own.', schema: new OA\Schema(type: 'boolean')),
+        new OA\Parameter(name: 'mine', in: 'query', required: false, description: 'Set to 1 to list only facilities you own or work at as active staff.', schema: new OA\Schema(type: 'boolean')),
     ],
     responses: [
         new OA\Response(
@@ -120,7 +120,7 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Post(
     path: '/facilities/{facility}/operating-hours',
-    summary: 'Save the whole week (owner)',
+    summary: 'Save the whole week (owner, or staff with manage-schedules)',
     description: 'Send all seven days. A day with null open/close times is closed. Times use HH:MM.',
     tags: ['Operating hours'],
     parameters: [new OA\Parameter(ref: '#/components/parameters/FacilityId')],

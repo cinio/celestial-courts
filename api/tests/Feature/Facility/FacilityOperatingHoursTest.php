@@ -3,6 +3,7 @@
 namespace Tests\Feature\Facility;
 
 use App\Models\Facility;
+use App\Models\FacilityOperatingHour;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -92,5 +93,63 @@ class FacilityOperatingHoursTest extends TestCase
         $this->actingAsCustomer();
 
         $this->getJson("/api/facilities/{$facility->id}/operating-hours")->assertOk();
+    }
+
+    public function test_owner_can_view_change_and_delete_one_day(): void
+    {
+        $owner = $this->actingAsOwner();
+        $facility = $this->facilityOwnedBy($owner);
+        $this->postJson("/api/facilities/{$facility->id}/operating-hours", $this->week())->assertOk();
+        $monday = FacilityOperatingHour::where('facility_id', $facility->id)->where('day_of_week', 1)->first();
+        $url = "/api/facilities/{$facility->id}/operating-hours/{$monday->id}";
+
+        $this->getJson($url)->assertOk()->assertJsonPath('data.day_of_week', 1);
+
+        $this->putJson($url, ['open_time' => '06:00', 'close_time' => '23:00'])
+            ->assertOk()
+            ->assertJsonPath('data.open_time', '06:00')
+            ->assertJsonPath('data.is_closed', false);
+
+        $this->putJson($url, ['open_time' => null, 'close_time' => null])
+            ->assertOk()
+            ->assertJsonPath('data.is_closed', true);
+
+        $this->deleteJson($url)->assertOk();
+        $this->assertDatabaseMissing('facility_operating_hours', ['id' => $monday->id]);
+
+        // The day can be saved again afterwards.
+        $this->postJson("/api/facilities/{$facility->id}/operating-hours", $this->week())->assertOk();
+        $this->assertDatabaseCount('facility_operating_hours', 7);
+    }
+
+    public function test_one_day_update_validates_times(): void
+    {
+        $owner = $this->actingAsOwner();
+        $facility = $this->facilityOwnedBy($owner);
+        $this->postJson("/api/facilities/{$facility->id}/operating-hours", $this->week())->assertOk();
+        $monday = FacilityOperatingHour::where('facility_id', $facility->id)->where('day_of_week', 1)->first();
+
+        $this->putJson("/api/facilities/{$facility->id}/operating-hours/{$monday->id}", ['open_time' => '10:00'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('close_time');
+    }
+
+    public function test_other_owners_cannot_change_or_delete_a_day(): void
+    {
+        $facility = $this->someoneElsesFacility();
+        $day = FacilityOperatingHour::create(['facility_id' => $facility->id, 'day_of_week' => 1, 'open_time' => '08:00', 'close_time' => '20:00']);
+        $this->actingAsOwner();
+
+        $this->putJson("/api/facilities/{$facility->id}/operating-hours/{$day->id}", ['open_time' => null, 'close_time' => null])->assertForbidden();
+        $this->deleteJson("/api/facilities/{$facility->id}/operating-hours/{$day->id}")->assertForbidden();
+    }
+
+    public function test_a_day_of_another_facility_is_not_found(): void
+    {
+        $owner = $this->actingAsOwner();
+        $facility = $this->facilityOwnedBy($owner);
+        $foreign = FacilityOperatingHour::create(['facility_id' => $this->someoneElsesFacility()->id, 'day_of_week' => 1]);
+
+        $this->getJson("/api/facilities/{$facility->id}/operating-hours/{$foreign->id}")->assertNotFound();
     }
 }

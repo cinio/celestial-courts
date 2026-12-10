@@ -11,7 +11,7 @@ class StoreRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('update', $this->route('facility'));
+        return $this->user()->can('manageSchedules', $this->route('facility'));
     }
 
     public function rules(): array

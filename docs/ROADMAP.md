@@ -17,18 +17,19 @@ This file compares the current build against the requirements in the
 | Sports API | ✅ CRUD, admin-only writes |
 | Facilities API | ✅ CRUD with ownership checks (search is Phase 3) |
 | Facility images API | ✅ CRUD + reorder, scoped to the facility |
-| Facility operating hours API | 🟡 List + save whole week (per-day CRUD is Phase 2) |
+| Facility operating hours API | ✅ Save whole week + per-day CRUD |
 | Courts API | ✅ CRUD, nested under facilities |
-| Court schedule rules API | 🟡 List + save by day (per-rule CRUD is Phase 2) |
+| Court schedule rules API | ✅ Save by day + per-rule CRUD |
 | Swagger / OpenAPI | ✅ Every endpoint documented |
-| Authorization (roles / permissions) | 🟡 Roles + ownership enforced; staff permissions are Phase 2 |
-| Amenities, court blocks, pricing, cancellation policies | 🔴 Not started |
+| Authorization (roles / permissions) | ✅ Roles, ownership, per-facility staff permissions |
+| Amenities, court blocks, pricing, cancellation policies | ✅ Done |
 | Availability, bookings, check-ins | 🔴 Not started |
 | Payments (GCash, QR Ph) | 🔴 Not started |
 | Wallets, withdrawals, revenue summaries | 🔴 Not started |
 | Reviews, notifications, push device tokens | 🔴 Not started |
-| Staff management, admin endpoints | 🔴 Not started |
-| Automated tests | 🟡 72 feature tests for everything built so far |
+| Staff management | ✅ Add by email, permissions, remove |
+| Admin endpoints | 🔴 Not started |
+| Automated tests | 🟡 130 tests for everything built so far |
 | Mobile app (React Native / Expo) | 🟡 Scaffolded, no screens yet |
 
 ### Requirements check (from README "Planned Features")
@@ -133,14 +134,34 @@ Android app. Online payments and money movement follow afterwards.
 - Role checks are `role:` route middleware (admins always pass). Ownership checks are policies in
   `app/Policies`, and admins pass those too.
 
-### Phase 2 — Complete owner facility setup
-- [ ] Amenities: admin CRUD + attach/detach to facility
-- [ ] Operating hours: complete CRUD
-- [ ] Court schedule rules: complete CRUD
-- [ ] Court blocks (maintenance / private closures)
-- [ ] Court pricing rules (by day, time range, sport; peak/off-peak)
-- [ ] Cancellation policies + rules (refund % by hours before start)
-- [ ] Facility staff: invite, assign permissions, remove
+### Phase 2 — Complete owner facility setup ✅ (done 2026-12-10)
+- [x] Amenities: admin CRUD + set a facility's amenities (`PUT /facilities/{facility}/amenities`)
+- [x] Operating hours: complete CRUD
+- [x] Court schedule rules: complete CRUD
+- [x] Court blocks (maintenance / private closures)
+- [x] Court pricing rules (by day, time range, season; peak/off-peak). Rules are per court, and a court has one sport.
+- [x] Cancellation policies + rules (refund % by hours before start)
+- [x] Facility staff: add by email, assign permissions, remove
+
+**Decisions made in Phase 2**
+- **Staff are added by the email of an existing account.** Real email invitations need mail and
+  notifications (Phase 6). Staff permissions are per facility (new `facility_staff_permission` table):
+  `manage-courts`, `manage-schedules` (hours, schedule rules, blocks), `manage-pricing` (pricing,
+  cancellation policies). Facility details, images, amenities and staff stay owner-only.
+- **Booking date-times are facility-local wall-clock times** (`YYYY-MM-DD HH:MM`, Asia/Manila,
+  `config('app.local_timezone')`), stored without conversion. Court blocks use this; bookings should too.
+- **Pricing precedence:** a booking hour uses the most specific active rule that matches, in this order:
+  day + time > day only > time only > base price (neither). Two rules of the same kind can't overlap,
+  so the result is never ambiguous. The availability and price engine in Phase 3 implements this lookup.
+- **Refunds:** the rule with the largest `hours_before_booking` that is still met applies. No matching
+  rule means no refund. See `CancellationPolicy::refundPercentageFor()`.
+- **Court blocks are private** to the owner, staff with `manage-schedules`, and admins. Customers will
+  only see the slot as unavailable.
+
+**Carry into Phase 3**
+- Snapshot the cancellation rules (and price) onto the booking when it is made. Today a booking only
+  points at a policy, so editing the policy later would change the terms of existing bookings.
+- Creating a court block over existing bookings should warn the owner, or be refused.
 
 ### Phase 3 — Discovery, availability & booking (core)
 - [ ] Facility search: sport, city/location (lat/lng radius), date availability, pagination

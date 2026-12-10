@@ -6,9 +6,7 @@ use App\Models\Court;
 use App\Models\User;
 
 /**
- * A court is managed by whoever manages its facility.
- *
- * `update` also covers the court's schedule rules.
+ * A court's permissions come from its facility (see FacilityPolicy).
  */
 class CourtPolicy
 {
@@ -19,11 +17,23 @@ class CourtPolicy
 
     public function update(User $user, Court $court): bool
     {
-        return (int) $court->facility->owner_id === (int) $user->id;
+        return $user->can('manageCourts', $court->facility);
     }
 
     public function delete(User $user, Court $court): bool
     {
-        return (int) $court->facility->owner_id === (int) $user->id;
+        return $user->can('manageCourts', $court->facility);
+    }
+
+    /** Schedule rules and blocks. */
+    public function manageSchedules(User $user, Court $court): bool
+    {
+        return $user->can('manageSchedules', $court->facility);
+    }
+
+    /** Pricing rules. */
+    public function managePricing(User $user, Court $court): bool
+    {
+        return $user->can('managePricing', $court->facility);
     }
 }

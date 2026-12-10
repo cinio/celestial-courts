@@ -14,21 +14,26 @@ class CourtBlock extends Model
 
     protected $fillable = [
         'court_id',
+        'created_by',
         'start_at',
         'end_at',
         'reason',
-        'is_active',
+        'notes',
     ];
 
     protected $casts = [
         'start_at' => 'datetime',
         'end_at' => 'datetime',
-        'is_active' => 'boolean',
         'deleted_at' => 'datetime',
     ];
 
     public function court(): BelongsTo
     {
         return $this->belongsTo(Court::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 }

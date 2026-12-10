@@ -26,6 +26,7 @@ class CourtTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.facility_id', $facility->id)
             ->assertJsonPath('data.name', 'Court A')
+            ->assertJsonPath('data.is_active', true)
             ->assertJsonPath('data.sport.id', $sport->id);
     }
 
