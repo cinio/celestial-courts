@@ -2,48 +2,69 @@
 
 namespace App\Http\Resources;
 
+use App\Support\LocalTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\Booking
+ */
 class BookingResource extends JsonResource
 {
-    /**
-     * Transform the resource into an array.
-     */
     public function toArray(Request $request): array
     {
         return [
             'id' => $this->id,
-            'booking_reference' => $this->booking_reference,
+            'booking_number' => $this->booking_number,
+            'status' => $this->status->value,
 
-            'user_id' => $this->user_id,
-            'facility_id' => $this->facility_id,
-            'court_id' => $this->court_id,
+            'facility' => $this->whenLoaded('facility', fn () => ['id' => $this->facility->id, 'name' => $this->facility->name]),
+            'court' => $this->whenLoaded('court', fn () => [
+                'id' => $this->court->id,
+                'name' => $this->court->name,
+                'sport' => $this->court->relationLoaded('sport') ? $this->court->sport?->name : null,
+            ]),
 
-            'booking_date' => $this->booking_date,
-            'start_time' => $this->start_time,
-            'end_time' => $this->end_time,
+            // Facility-local wall-clock times.
+            'start_at' => $this->start_at->format(LocalTime::FORMAT),
+            'end_at' => $this->end_at->format(LocalTime::FORMAT),
 
-            'status' => $this->status,
-
+            // Rebuilt so the key order is stable (MySQL JSON columns reorder keys).
+            'price_breakdown' => collect($this->price_breakdown ?? [])->map(fn (array $slot) => [
+                'start_at' => $slot['start_at'],
+                'end_at' => $slot['end_at'],
+                'price' => $slot['price'],
+            ])->all(),
             'subtotal' => $this->subtotal,
-            'discount_amount' => $this->discount_amount,
+            'discount' => $this->discount,
             'total_amount' => $this->total_amount,
+            'currency' => $this->currency,
+            'payment' => 'pay_at_venue',
 
+            // Pending only: confirm before this instant (ISO 8601, UTC).
+            'hold_expires_at' => $this->hold_expires_at?->toISOString(),
+
+            'customer' => $this->user_id
+                ? $this->whenLoaded('user', fn () => [
+                    'id' => $this->user->id,
+                    'name' => $this->user->name,
+                    'email' => $this->user->email,
+                    'phone' => $this->user->phone,
+                ])
+                : ['id' => null, 'name' => $this->guest_name, 'email' => null, 'phone' => $this->guest_phone],
+            'booked_by_staff' => $this->booked_by !== null,
+
+            // The rules copied when the booking was made; these decide the refund.
+            'cancellation_rules' => collect($this->cancellation_rules ?? [])->map(fn (array $rule) => [
+                'hours_before_booking' => $rule['hours_before_booking'],
+                'refund_percentage' => $rule['refund_percentage'],
+            ])->all(),
+            'confirmed_at' => $this->confirmed_at?->toISOString(),
+            'checked_in_at' => $this->whenLoaded('checkin', fn () => $this->checkin?->checked_in_at?->toISOString()),
+            'cancelled_at' => $this->cancelled_at?->toISOString(),
+            'cancellation_reason' => $this->cancellation_reason,
+            'refund_percentage' => $this->refund_percentage !== null ? (float) $this->refund_percentage : null,
             'notes' => $this->notes,
-
-            'user' => new UserResource(
-                $this->whenLoaded('user'),
-            ),
-
-            'facility' => new FacilityResource(
-                $this->whenLoaded('facility'),
-            ),
-
-            'court' => new CourtResource(
-                $this->whenLoaded('court'),
-            ),
-
             'created_at' => $this->created_at?->toISOString(),
         ];
     }

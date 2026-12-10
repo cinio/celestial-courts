@@ -11,11 +11,11 @@ This file compares the current build against the requirements in the
 
 | Area | Status |
 | --- | --- |
-| Docker environment (API, Nginx, MySQL, Redis, queue, mobile) | ✅ Done |
+| Docker environment (API, Nginx, MySQL, Redis, queue, scheduler, mobile) | ✅ Done |
 | Database schema (migrations + models for all planned entities) | ✅ Done (no `audit_logs` table yet) |
 | Auth (register / login / me / profile / password / logout, Sanctum) | ✅ Done |
 | Sports API | ✅ CRUD, admin-only writes |
-| Facilities API | ✅ CRUD with ownership checks (search is Phase 3) |
+| Facilities API | ✅ CRUD with ownership checks; search by name, city, sport, distance and date |
 | Facility images API | ✅ CRUD + reorder, scoped to the facility |
 | Facility operating hours API | ✅ Save whole week + per-day CRUD |
 | Courts API | ✅ CRUD, nested under facilities |
@@ -23,13 +23,13 @@ This file compares the current build against the requirements in the
 | Swagger / OpenAPI | ✅ Every endpoint documented |
 | Authorization (roles / permissions) | ✅ Roles, ownership, per-facility staff permissions |
 | Amenities, court blocks, pricing, cancellation policies | ✅ Done |
-| Availability, bookings, check-ins | 🔴 Not started |
+| Availability, bookings, check-ins | ✅ Slots, holds, confirm, cancel with refunds, check-in, manual bookings |
 | Payments (GCash, QR Ph) | 🔴 Not started |
 | Wallets, withdrawals, revenue summaries | 🔴 Not started |
 | Reviews, notifications, push device tokens | 🔴 Not started |
 | Staff management | ✅ Add by email, permissions, remove |
 | Admin endpoints | 🔴 Not started |
-| Automated tests | 🟡 130 tests for everything built so far |
+| Automated tests | 🟡 165 tests for everything built so far (SQLite and MySQL) |
 | Mobile app (React Native / Expo) | 🟡 Scaffolded, no screens yet |
 
 ### Requirements check (from README "Planned Features")
@@ -161,18 +161,41 @@ Android app. Online payments and money movement follow afterwards.
 **Carry into Phase 3**
 - Snapshot the cancellation rules (and price) onto the booking when it is made. Today a booking only
   points at a policy, so editing the policy later would change the terms of existing bookings.
-- Creating a court block over existing bookings should warn the owner, or be refused.
+- Creating a court block over existing bookings should warn the owner, or be refused. (Still open.)
 
-### Phase 3 — Discovery, availability & booking (core)
-- [ ] Facility search: sport, city/location (lat/lng radius), date availability, pagination
-- [ ] Facility detail endpoint with courts, amenities, images, hours, price range
-- [ ] Availability engine: hours ∩ schedule rules − blocks − existing bookings → bookable slots
-- [ ] Price calculation from pricing rules
-- [ ] Create booking with DB locking / unique constraint so a slot can't be double-booked; temporary hold with expiry (queue job)
-- [ ] Booking lifecycle: pending → confirmed → checked-in → completed / cancelled / no-show
-- [ ] Customer: booking history, cancel per policy
-- [ ] Owner/staff: booking list per facility and day, manual booking, check-in
-- [ ] Feature tests for availability and double-booking
+### Phase 3 — Discovery, availability & booking (core) ✅ (done 2026-12-10)
+- [x] Facility search: name, sport, city, lat/lng radius (nearest first, `distance_km`), date availability, pagination (`meta`)
+- [x] Facility detail with courts, amenities, images, hours, sports, price range and default cancellation policy
+- [x] Availability engine: hours ∩ schedule rule − blocks − occupying bookings → slots (`GET /courts/{court}/availability`, `GET /facilities/{facility}/availability`)
+- [x] Price calculation from pricing rules (`PricingService`, the Phase 2 precedence)
+- [x] Booking with a court row lock plus a unique `(court_id, start_at)` index on `booking_slots` (a race that slips through gets 409); 10-minute hold expired by a queued job and a scheduled sweep
+- [x] Lifecycle: pending → confirmed → checked_in → completed, or cancelled / no_show / expired
+- [x] Customer: booking history (`scope=upcoming|past|cancelled`), cancel with the copied refund rules
+- [x] Owner/staff: booking list per facility (date, status, court), manual booking (account email or walk-in guest), check-in, no-show
+- [x] Feature tests for availability, double-booking, holds, refunds, permissions and search
+
+**Decisions made in Phase 3**
+- **Payment is "pay at the venue" until Phase 5.** `POST /bookings` holds the slots (pending,
+  `hold_expires_at`); `POST /bookings/{id}/confirm` confirms. Phase 5 replaces confirm with payment.
+  Limits (`config/booking.php`): 60-minute slots, 10-minute holds, 3 unconfirmed holds per customer,
+  6 slots per booking, 60 days ahead.
+- **Each booked hour is a `booking_slots` row** with a unique `(court_id, start_at)`. Bookings of one
+  court are also serialised by locking the court row. Cancelling or expiring deletes the slot rows.
+- **Bookings copy their terms:** the price per slot (`price_breakdown`) and the default policy's rules
+  (`cancellation_rules`). Later edits to prices or the policy don't change existing bookings.
+- **Refunds:** customers cancel before the start and get the copied rule's percentage. Cancelling an
+  unconfirmed hold, or the facility cancelling, is 100%. No-shows keep their slot.
+- **New staff permissions:** `manage-bookings` (list, manual booking, cancel, check-in) and `check-in`
+  (list, check-in, no-show).
+- **Lapsed holds stop counting at once** (availability ignores them). The job, the
+  `bookings:expire-holds` sweep (every minute) and `bookings:complete-finished` (every 5 minutes) only
+  tidy up. The new `scheduler` compose service runs `schedule:work`.
+- **`GET /facilities` is now paginated** (`meta`). `?mine=1` stays an unpaginated list.
+
+**Carry into Phase 4/5**
+- Date filtering in search checks availability in PHP for each candidate. That's fine at launch
+  volumes; cache it or precompute if it gets slow.
+- Court blocks over existing bookings (from Phase 2) are still allowed silently.
 
 ### Phase 4 — Mobile app MVP (iOS & Android, runs alongside Phase 3)
 - [ ] Expo Router navigation, theming, shared API client (`EXPO_PUBLIC_API_URL`)

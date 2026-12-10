@@ -3,6 +3,9 @@
 use App\Enums\UserRole;
 use App\Http\Controllers\Amenity\AmenityController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Booking\AvailabilityController;
+use App\Http\Controllers\Booking\BookingController;
+use App\Http\Controllers\Booking\FacilityBookingController;
 use App\Http\Controllers\Court\CourtBlockController;
 use App\Http\Controllers\Court\CourtController;
 use App\Http\Controllers\Court\CourtPricingRuleController;
@@ -20,7 +23,8 @@ use Illuminate\Support\Facades\Route;
 | Access rules
 | - Any signed-in user can read sports, amenities, facilities and their
 |   courts, images, operating hours, schedule rules, pricing rules and
-|   cancellation policies. Court blocks and staff are for managers only.
+|   cancellation policies, and check availability. Court blocks, staff and
+|   facility booking lists are for managers only.
 | - Role checks live here (`role:` middleware; admins always pass).
 | - Ownership checks live in the policies (App\Policies), called from the
 |   FormRequests and controllers.
@@ -90,4 +94,21 @@ Route::middleware('auth:sanctum')->group(function () use ($admin, $facilityOwner
     // Court blocks and pricing rules
     Route::apiResource('courts.blocks', CourtBlockController::class)->scoped();
     Route::apiResource('courts.pricing-rules', CourtPricingRuleController::class)->scoped();
+
+    // Availability (facility-local wall-clock slots for one date)
+    Route::get('courts/{court}/availability', [AvailabilityController::class, 'court']);
+    Route::get('facilities/{facility}/availability', [AvailabilityController::class, 'facility']);
+
+    // Bookings: customers hold, confirm and cancel their own; staff check in
+    Route::controller(BookingController::class)->prefix('bookings')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::get('/{booking}', 'show');
+        Route::post('/{booking}/confirm', 'confirm');
+        Route::post('/{booking}/cancel', 'cancel');
+        Route::post('/{booking}/check-in', 'checkIn');
+        Route::post('/{booking}/no-show', 'noShow');
+    });
+    Route::get('facilities/{facility}/bookings', [FacilityBookingController::class, 'index']);
+    Route::post('facilities/{facility}/bookings', [FacilityBookingController::class, 'store']);
 });

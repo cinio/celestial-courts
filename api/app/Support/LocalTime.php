@@ -22,4 +22,14 @@ class LocalTime
     {
         return self::now()->format(self::FORMAT);
     }
+
+    /**
+     * "Now" with the facility's wall-clock values in the app timezone, so it
+     * compares directly with stored wall-clock columns such as start_at
+     * (which Eloquent reads in the app timezone).
+     */
+    public static function nowAsWallClock(): CarbonImmutable
+    {
+        return CarbonImmutable::parse(self::now()->format('Y-m-d H:i:s'), config('app.timezone'));
+    }
 }

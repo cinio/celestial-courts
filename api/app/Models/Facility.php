@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Facility extends Model
@@ -65,6 +66,18 @@ class Facility extends Model
     public function cancellationPolicies(): HasMany
     {
         return $this->hasMany(CancellationPolicy::class);
+    }
+
+    public function defaultCancellationPolicy(): HasOne
+    {
+        return $this->hasOne(CancellationPolicy::class)
+            ->where('is_default', true)
+            ->where('is_active', true);
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
     }
 
     public function staff(): HasMany

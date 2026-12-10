@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Facility;
 
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\FacilityController\SearchRequest;
 use App\Http\Requests\FacilityController\StoreRequest;
 use App\Http\Requests\FacilityController\UpdateRequest;
 use App\Http\Resources\FacilityResource;
 use App\Models\Facility;
 use App\Services\FacilityService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class FacilityController extends Controller
 {
@@ -20,15 +20,24 @@ class FacilityController extends Controller
     }
 
     /**
-     * ?mine=1 lists only the facilities the current user owns or works at.
+     * Customer search (paginated, active facilities only).
+     * ?mine=1 instead lists every facility the user owns or works at, unpaginated.
      */
-    public function index(Request $request): JsonResponse
+    public function index(SearchRequest $request): JsonResponse
     {
-        $member = $request->boolean('mine') ? $request->user() : null;
+        if ($request->boolean('mine')) {
+            return ApiResponse::success(
+                'Facilities retrieved successfully.',
+                FacilityResource::collection($this->facilityService->getAll($request->user())),
+            );
+        }
 
-        return ApiResponse::success(
+        $filters = $request->validated();
+
+        return ApiResponse::paginated(
             'Facilities retrieved successfully.',
-            FacilityResource::collection($this->facilityService->getAll($member)),
+            $this->facilityService->search($filters, (int) ($filters['per_page'] ?? 20), (int) ($filters['page'] ?? 1)),
+            FacilityResource::class,
         );
     }
 

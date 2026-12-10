@@ -56,6 +56,26 @@ services:
     networks:
       - celestial-courts
 
+  scheduler:
+    build:
+      context: ./api
+      dockerfile: docker/php/Dockerfile
+    container_name: celestial-courts-scheduler
+    restart: unless-stopped
+    working_dir: /var/www
+    command: php artisan schedule:work
+    volumes:
+      - ./api:/var/www
+    depends_on:
+      app:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - celestial-courts
+
   mysql:
     image: mysql:8.4
     container_name: celestial-courts-mysql

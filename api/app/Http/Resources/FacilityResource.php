@@ -28,6 +28,17 @@ class FacilityResource extends JsonResource
             'email' => $this->email,
             'is_active' => (bool) $this->is_active,
 
+            // Search with lat/lng only.
+            'distance_km' => $this->whenHas('distance_km'),
+            // Search results and detail: lowest/highest hourly price, or null.
+            'price_range' => $this->whenHas('price_range'),
+            // Detail only.
+            'sports' => $this->whenHas('sports', fn () => SportResource::collection($this->sports)),
+            'cancellation_policy' => $this->whenLoaded(
+                'defaultCancellationPolicy',
+                fn () => $this->defaultCancellationPolicy ? new CancellationPolicyResource($this->defaultCancellationPolicy) : null,
+            ),
+
             'images' => FacilityImageResource::collection(
                 $this->whenLoaded('images'),
             ),
