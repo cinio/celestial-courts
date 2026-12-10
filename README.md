@@ -4,7 +4,8 @@ A court-booking platform that helps customers discover and reserve
 sports facilities, while giving facility owners tools to manage courts,
 schedules, pricing, and bookings.
 
-> **Project status:** Backend API in active development.
+> **Project status:** Backend API in active development; mobile app scaffolded.
+> See [docs/ROADMAP.md](docs/ROADMAP.md) for progress and phases.
 
 ## Table of Contents
 
@@ -14,6 +15,7 @@ schedules, pricing, and bookings.
 - [Architecture](#architecture)
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
+- [Mobile App](#mobile-app)
 - [API Documentation](#api-documentation)
 - [Authentication](#authentication)
 - [Development Workflow](#development-workflow)
@@ -27,8 +29,9 @@ facilities and book available courts. Facility owners and staff can
 manage facility information and operations. Administrators can oversee
 platform activity.
 
-The project is being developed with a Laravel API backend, MySQL
-database, and a planned React Native mobile application.
+The project is a monorepo: a Laravel API backend (`api/`), a MySQL
+database, and a React Native (Expo) mobile app for iOS and Android
+(`mobile/`). Everything runs from one Docker Compose file.
 
 ## Planned Features
 
@@ -79,7 +82,7 @@ Web server Nginx
 Queue Laravel queue worker
 Cache / queue support Redis
 Local environment Docker Compose
-Planned mobile app React Native
+Mobile app React Native (Expo, TypeScript) — iOS & Android
 
 ## Architecture
 
@@ -124,7 +127,17 @@ Client (Mobile App / API Client)
 
 ## Project Structure
 
-Representative backend structure:
+```text
+celestial-courts/
+├── compose.yml        # runs every service
+├── .env.example       # compose variables (LAN IP, mobile API URL)
+├── docs/
+│   └── ROADMAP.md     # progress and phases
+├── api/               # Laravel API
+└── mobile/            # React Native (Expo) app
+```
+
+Representative backend structure (inside `api/`):
 
 ```text
 app/
@@ -161,23 +174,23 @@ database/
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
-cd <repository-directory>
+git clone <repository-url> celestial-courts
+cd celestial-courts
 ```
-
-Replace the placeholders with your repository URL and directory name.
 
 ### 2. Configure environment variables
 
-Create your local environment file from the example:
+There are two env files:
 
 ```bash
-cp .env.example .env
+cp .env.example .env            # compose variables (LAN IP, mobile API URL)
+cp api/.env.example api/.env    # Laravel settings
 ```
 
-Configure the database and other required environment variables to match
-your Docker Compose configuration. Do not commit secrets or production
-credentials.
+In `api/.env` use the Docker service names: `DB_HOST=mysql`,
+`DB_DATABASE=celestial_courts`, `DB_USERNAME=celestial`,
+`DB_PASSWORD=secret`, `REDIS_HOST=redis`, `REDIS_PORT=6379`. Do not
+commit secrets or production credentials.
 
 ### 3. Start the containers
 
@@ -232,8 +245,32 @@ Example, if Nginx is mapped to port `8081`:
 
 - Application base URL: `http://localhost:8081`
 - Swagger UI: `http://localhost:8081/api/documentation`
+- Expo dev server (Metro): `http://localhost:8082`
 
 The actual URLs depend on your local Docker and Nginx configuration.
+
+## Mobile App
+
+The app in `mobile/` is built with Expo (React Native + TypeScript) and
+targets iOS and Android. The `mobile` container runs the Expo dev server
+on port `8082`.
+
+**On a physical phone (Expo Go):**
+
+1. Install Expo Go from the App Store or Play Store.
+2. In the root `.env`, set `HOST_LAN_IP` to your machine's LAN IP
+   (macOS: `ipconfig getifaddr en0`) and
+   `EXPO_PUBLIC_API_URL=http://<LAN-IP>:8081/api`.
+3. Run `docker compose up -d mobile`, then `docker compose logs -f mobile`
+   and scan the QR code. The phone must be on the same Wi-Fi.
+
+**On a simulator or emulator:** you can also run Expo outside Docker
+with `cd mobile && npm install && npx expo start`, then press `i` for
+the iOS Simulator or `a` for the Android Emulator.
+
+Add Expo packages with `npx expo install <package>` so the versions
+match the SDK. If you add dependencies, rebuild the container with
+`docker compose up -d --build mobile`.
 
 ## API Documentation
 
@@ -284,6 +321,9 @@ docker compose ps
 # Follow application logs
 docker compose logs -f app
 
+# Follow Expo / Metro logs (QR code)
+docker compose logs -f mobile
+
 # Run Artisan commands
 docker compose exec app php artisan <command>
 
@@ -321,21 +361,17 @@ details safe for production.
 
 ## Roadmap
 
-- [x] Initial Laravel API setup and database migrations
-- [x] Authentication endpoints
-- [x] Sanctum authentication
-- [x] Swagger / OpenAPI documentation setup
-- [ ] Complete repository and service layers
-- [ ] Finalize Sport API
-- [ ] Complete Facility and Facility Image APIs
-- [ ] Implement court, schedule, and pricing APIs
-- [ ] Implement booking and availability workflows
-- [ ] Integrate payment workflows
-- [ ] Complete reviews, notifications, wallets, and withdrawals
-- [ ] Build the React Native mobile application
-- [ ] Add automated tests and production deployment configuration
+The full progress check and phase breakdown live in
+[docs/ROADMAP.md](docs/ROADMAP.md).
 
-Update this checklist as development progresses.
+- [x] Phase 0 — Monorepo & Docker foundation
+- [ ] Phase 1 — Harden the existing API (authorization, errors, resources, bug fixes, tests)
+- [ ] Phase 2 — Complete owner facility setup (amenities, blocks, pricing, cancellation, staff)
+- [ ] Phase 3 — Discovery, availability & booking
+- [ ] Phase 4 — Mobile app MVP (iOS & Android)
+- [ ] Phase 5 — Online payments (GCash, QR Ph)
+- [ ] Phase 6 — Wallets, withdrawals, reviews, notifications
+- [ ] Phase 7 — Admin & production launch
 
 ## Contributing
 
