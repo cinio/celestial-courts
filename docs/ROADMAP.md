@@ -34,26 +34,30 @@ This file compares the current build against the requirements in the
 
 ### Requirements check (from README "Planned Features")
 
+API status after Phase 3. None of it has mobile screens yet (Phase 4).
+
 **Customer**
-- Register, log in, manage profile: log in and register work. Updating the profile is not built.
-- Search facilities by sport, location, availability: not built. `GET /facilities` returns every facility with no filters.
-- View facility details, amenities, courts, pricing: partly built. There are no amenity or pricing endpoints, and responses don't include related data.
-- Book and schedule courts: not built.
-- Pay with GCash / QR Ph: not built.
-- Booking history and status: not built.
-- Reviews and ratings: not built.
+- Register, log in, manage profile: ✅ built (profile and password too).
+- Search facilities by sport, location, availability: ✅ built (name, city, sport, distance, date).
+- View facility details, amenities, courts, pricing: ✅ built (detail with price range and cancellation policy; per-slot prices in availability).
+- Book and schedule courts: ✅ built (hold, then confirm; pay at the venue).
+- Pay with GCash / QR Ph: 🔴 Phase 5.
+- Booking history and status: ✅ built (upcoming, past, cancelled).
+- Reviews and ratings: 🔴 Phase 6.
 
 **Facility owner**
-- Manage facility info and images: built, but any logged-in user can edit any facility.
-- Configure sports, courts, amenities, operating hours: partly built. Amenities are missing and operating-hours CRUD is incomplete.
-- Court schedules, pricing rules, cancellation policies: schedule rules are partly built. Pricing and cancellation policies are not built.
-- Manage bookings and staff: not built.
-- Revenue summaries, withdrawals, payment info: not built.
+- Manage facility info and images: ✅ built, owner-only.
+- Configure sports, courts, amenities, operating hours: ✅ built (sports are an admin catalogue).
+- Court schedules, pricing rules, cancellation policies: ✅ built.
+- Manage bookings and staff: ✅ built (booking list, manual bookings, cancel, check-in, no-shows; staff by email).
+- Revenue summaries, withdrawals, payment info: 🔴 Phase 6.
 
-**Facility staff:** not built (needs authorization first).
-**Administrator:** not built.
+**Facility staff:** ✅ built. Per-facility permissions: `manage-courts`, `manage-schedules`,
+`manage-pricing`, `manage-bookings`, `check-in`.
+**Administrator:** 🟡 manages sports and amenities and passes every ownership check. Admin
+endpoints (users, approvals, withdrawals) are Phase 7.
 
-### Known issues in existing code (all fixed in Phase 1)
+### Known issues in the original code (all fixed in Phase 1)
 
 1. **No authorization anywhere.** Any authenticated user can create or
    delete sports, and edit or delete any facility, image or court. Roles
@@ -107,7 +111,7 @@ Android app. Online payments and money movement follow afterwards.
 
 ### Phase 0 — Monorepo & foundation ✅ (done 2026-12-10)
 - [x] Restructure into `api/` (Laravel) + `mobile/` (Expo) under one repo
-- [x] Single root `compose.yml` running API, Nginx, MySQL, Redis, queue, mobile
+- [x] Single root `compose.yml` running API, Nginx, MySQL, Redis, queue, mobile (scheduler added in Phase 3)
 - [x] MySQL healthcheck so `app` and `queue` wait for the DB
 - [x] Fix Redis port mapping (`6380:6379`)
 - [x] Rename local folder to `celestial-courts`
@@ -127,6 +131,7 @@ Android app. Online payments and money movement follow afterwards.
 
 **API conventions set in Phase 1** (the mobile app should follow these):
 - Success: `{ "message": "...", "data": ... }`. Error: `{ "message": "...", "errors"?: { "field": ["..."] } }`.
+  Paginated lists (added in Phase 3) also have `meta: { current_page, per_page, total, last_page }`.
 - Status codes: 401 not signed in, 403 wrong role or not the owner, 404 not found, 422 validation.
   A non-owner always gets 403, even if the payload is also invalid.
 - Login and register return `data.user` and `data.token`. `data.user.roles` holds role slugs.
@@ -197,7 +202,7 @@ Android app. Online payments and money movement follow afterwards.
   volumes; cache it or precompute if it gets slow.
 - Court blocks over existing bookings (from Phase 2) are still allowed silently.
 
-### Phase 4 — Mobile app MVP (iOS & Android, runs alongside Phase 3)
+### Phase 4 — Mobile app MVP (iOS & Android) ⏭ next
 - [ ] Expo Router navigation, theming, shared API client (`EXPO_PUBLIC_API_URL`)
 - [ ] Auth screens; store token with `expo-secure-store`
 - [ ] Customer: home/search, facility detail, slot picker, booking confirm, my bookings, profile
