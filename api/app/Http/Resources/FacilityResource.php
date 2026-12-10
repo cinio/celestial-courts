@@ -28,6 +28,8 @@ class FacilityResource extends JsonResource
             'email' => $this->email,
             'is_active' => (bool) $this->is_active,
 
+            // ?mine=1 only: { role: owner|staff, permissions: [slugs] }.
+            'membership' => $this->whenHas('membership'),
             // Search with lat/lng only.
             'distance_km' => $this->whenHas('distance_km'),
             // Search results and detail: lowest/highest hourly price, or null.

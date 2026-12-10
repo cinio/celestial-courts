@@ -5323,6 +5323,25 @@
                     "price_range": {
                         "$ref": "#/components/schemas/PriceRange"
                     },
+                    "membership": {
+                        "description": "Only with mine=1: your role here and what you may do.",
+                        "properties": {
+                            "role": {
+                                "type": "string",
+                                "enum": [
+                                    "owner",
+                                    "staff"
+                                ]
+                            },
+                            "permissions": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/StaffPermissionSlug"
+                                }
+                            }
+                        },
+                        "type": "object"
+                    },
                     "distance_km": {
                         "description": "Only when searching near lat/lng.",
                         "type": "number",

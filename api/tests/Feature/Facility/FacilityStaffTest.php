@@ -197,4 +197,22 @@ class FacilityStaffTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $facility->id);
     }
+
+    public function test_mine_shows_the_members_role_and_permissions(): void
+    {
+        $owner = User::factory()->facilityOwner()->create();
+        $facility = $this->facilityOwnedBy($owner, ['name' => 'A Courts']);
+        $staff = $this->actingAsStaffAt($facility, StaffPermission::CheckIn);
+        $ownFacility = $this->facilityOwnedBy($staff, ['name' => 'B Courts']);
+
+        $this->getJson('/api/facilities?mine=1')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $facility->id)
+            ->assertJsonPath('data.0.membership', ['role' => 'staff', 'permissions' => ['check-in']])
+            ->assertJsonPath('data.1.id', $ownFacility->id)
+            ->assertJsonPath('data.1.membership.role', 'owner')
+            ->assertJsonCount(count(StaffPermission::cases()), 'data.1.membership.permissions');
+
+        $this->getJson('/api/facilities')->assertJsonMissingPath('data.0.membership');
+    }
 }

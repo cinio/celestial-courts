@@ -30,7 +30,7 @@ This file compares the current build against the requirements in the
 | Staff management | ✅ Add by email, permissions, remove |
 | Admin endpoints | 🔴 Not started |
 | Automated tests | 🟡 165 tests for everything built so far (SQLite and MySQL) |
-| Mobile app (React Native / Expo) | 🟡 Scaffolded, no screens yet |
+| Mobile app (React Native / Expo) | ✅ Customer, owner and staff screens; 🟡 store builds not run yet |
 
 ### Requirements check (from README "Planned Features")
 
@@ -202,13 +202,35 @@ Android app. Online payments and money movement follow afterwards.
   volumes; cache it or precompute if it gets slow.
 - Court blocks over existing bookings (from Phase 2) are still allowed silently.
 
-### Phase 4 — Mobile app MVP (iOS & Android) ⏭ next
-- [ ] Expo Router navigation, theming, shared API client (`EXPO_PUBLIC_API_URL`)
-- [ ] Auth screens; store token with `expo-secure-store`
-- [ ] Customer: home/search, facility detail, slot picker, booking confirm, my bookings, profile
-- [ ] Owner: facility and court management, schedule/pricing setup, today's bookings, check-in
-- [ ] Error/loading states, form validation matching API rules
-- [ ] Internal test builds with EAS (TestFlight + Play internal testing)
+### Phase 4 — Mobile app MVP (iOS & Android) ✅ (done 2026-12-10, store builds pending)
+- [x] Expo Router navigation, theming, shared API client (`EXPO_PUBLIC_API_URL`)
+- [x] Auth screens; store token with `expo-secure-store`
+- [x] Customer: home/search, facility detail, slot picker, booking confirm, my bookings, profile
+- [x] Owner: facility and court management, opening hours and pricing setup, the day's bookings, check-in, no-show, manual booking
+- [x] Error/loading states, form validation matching API rules (API field errors shown under each input)
+- [ ] Internal test builds with EAS (TestFlight + Play internal testing): `eas.json` is ready; needs an
+  Expo account, Apple and Google developer accounts, and real API URLs
+
+**Decisions made in Phase 4**
+- **One app for every role.** Customers get Explore, Bookings and Profile. Owners, staff and admins
+  also get Manage. `GET /facilities?mine=1` now returns each facility's `membership`
+  (`role`, `permissions`) so the app only shows what the user may do; the API still enforces it.
+- **Expo Router with `Stack.Protected`** for signed-in/out screens; JS tabs from `expo-router`
+  (they work in Expo Go). TanStack Query handles fetching, caching and refresh.
+- **Times stay facility-local.** The app compares booking times to "now" in UTC+8 (Manila), whatever
+  the phone's time zone, and shows the hold countdown from `hold_expires_at`.
+- **Icons:** `@expo/vector-icons` (Ionicons). Expo plans to deprecate it; switching needs a
+  development build, so it waits until Expo Go is no longer the main way to test.
+- **API fix:** a request without `Accept: application/json` and no token got a 500 (redirect to a
+  missing login route). It now gets a JSON 401.
+
+**Carry into later phases**
+- In the app, owners can't yet manage images, amenities, schedule rules, court blocks, cancellation
+  policies or staff. The API supports all of them.
+- "Near me" search needs `expo-location` and the user's permission.
+- Booking times are UTC+8 only. A facility outside the Philippines would need a per-facility time zone.
+- No automated UI tests yet. Typecheck, lint and expo-doctor run clean; the app has not yet been tried
+  on a real device or simulator.
 
 ### Phase 5 — Online payments
 - [ ] Pick a PH gateway that supports GCash + QR Ph (e.g. PayMongo or Xendit)

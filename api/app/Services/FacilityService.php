@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Contracts\Repositories\FacilityRepositoryInterface;
+use App\Enums\StaffPermission;
 use App\Models\Facility;
 use App\Models\User;
 use App\Support\Slug;
@@ -103,14 +104,31 @@ class FacilityService
      */
     public function getAll(?User $member = null): Collection
     {
-        return $this->facilityRepository->query()
-            ->when($member, fn ($query) => $query->where(
-                fn ($query) => $query
+        $facilities = $this->facilityRepository->query()
+            ->when($member, fn ($query) => $query
+                ->where(fn ($query) => $query
                     ->where('owner_id', $member->id)
-                    ->orWhereHas('staff', fn ($staff) => $staff->where('user_id', $member->id)->where('is_active', true)),
-            ))
+                    ->orWhereHas('staff', fn ($staff) => $staff->where('user_id', $member->id)->where('is_active', true)))
+                ->with(['staff' => fn ($staff) => $staff->where('user_id', $member->id)->where('is_active', true)->with('permissions')]))
             ->orderBy('name')
             ->get();
+
+        // What the member may do at each facility, so apps can hide the rest.
+        if ($member) {
+            $facilities->each(function (Facility $facility) use ($member) {
+                $isOwner = (int) $facility->owner_id === (int) $member->id;
+
+                $facility->setAttribute('membership', [
+                    'role' => $isOwner ? 'owner' : 'staff',
+                    'permissions' => $isOwner
+                        ? array_column(StaffPermission::cases(), 'value')
+                        : $facility->staff->flatMap->permissions->pluck('slug')->unique()->values()->all(),
+                ]);
+                $facility->unsetRelation('staff');
+            });
+        }
+
+        return $facilities;
     }
 
     /**

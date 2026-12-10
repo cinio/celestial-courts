@@ -74,4 +74,11 @@ class ErrorHandlingTest extends TestCase
             ->assertJsonPath('message', 'Server error.')
             ->assertJsonPath('debug.message', 'boom');
     }
+
+    public function test_unauthenticated_requests_get_json_401_without_an_accept_header(): void
+    {
+        $this->get('/api/sports')
+            ->assertUnauthorized()
+            ->assertExactJson(['message' => 'Unauthenticated.']);
+    }
 }
