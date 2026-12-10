@@ -2134,6 +2134,115 @@
                 }
             }
         },
+        "/courts/{court}/image": {
+            "post": {
+                "tags": [
+                    "Courts"
+                ],
+                "summary": "Set or replace a court's photo (owner or staff with manage-courts)",
+                "description": "A court has one photo. Uploading replaces the old one, whose file is deleted. Returns the court with its new image_url.",
+                "operationId": "153cac4ca5293eb6d0e7cc6549ab3045",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "image"
+                                ],
+                                "properties": {
+                                    "image": {
+                                        "description": "JPEG, PNG or WebP, up to 5 MB.",
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Saved",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Court"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Courts"
+                ],
+                "summary": "Remove a court's photo (owner or staff with manage-courts)",
+                "description": "Deletes the file. Succeeds even if the court has no photo.",
+                "operationId": "534f3c8a4e51f5e2ec07108b8ee49950",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Removed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Court"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
         "/courts/{court}/pricing-rules": {
             "get": {
                 "tags": [
@@ -5111,6 +5220,12 @@
                         "type": "string",
                         "nullable": true
                     },
+                    "image_url": {
+                        "description": "The court's photo, or null.",
+                        "type": "string",
+                        "format": "uri",
+                        "nullable": true
+                    },
                     "is_active": {
                         "type": "boolean",
                         "example": true
@@ -5343,6 +5458,15 @@
                     "price_range": {
                         "$ref": "#/components/schemas/PriceRange"
                     },
+                    "cover_image": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/FacilityImage"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "In search results and with mine=1: the primary image, or null."
+                    },
                     "membership": {
                         "description": "Only with mine=1: your role here and what you may do.",
                         "properties": {
@@ -5376,6 +5500,11 @@
                                 },
                                 "court_number": {
                                     "type": "integer",
+                                    "nullable": true
+                                },
+                                "image_url": {
+                                    "type": "string",
+                                    "format": "uri",
                                     "nullable": true
                                 },
                                 "sport": {
@@ -5849,12 +5978,12 @@
             "description": "Court blocks"
         },
         {
-            "name": "Court pricing rules",
-            "description": "Court pricing rules"
-        },
-        {
             "name": "Courts",
             "description": "Courts"
+        },
+        {
+            "name": "Court pricing rules",
+            "description": "Court pricing rules"
         },
         {
             "name": "Court schedule rules",

@@ -8,6 +8,7 @@ use App\Http\Controllers\Booking\BookingController;
 use App\Http\Controllers\Booking\FacilityBookingController;
 use App\Http\Controllers\Court\CourtBlockController;
 use App\Http\Controllers\Court\CourtController;
+use App\Http\Controllers\Court\CourtImageController;
 use App\Http\Controllers\Court\CourtPricingRuleController;
 use App\Http\Controllers\Court\CourtScheduleRuleController;
 use App\Http\Controllers\Facility\CancellationPolicyController;
@@ -22,8 +23,9 @@ use Illuminate\Support\Facades\Route;
 /*
 | Access rules
 | - Any signed-in user can read sports, amenities, facilities and their
-|   courts, images, operating hours, schedule rules, pricing rules and
-|   cancellation policies, and check availability. Court blocks, staff and
+|   courts, images (a facility gallery, one photo per court), operating
+|   hours, schedule rules, pricing rules and cancellation policies, and
+|   check availability. Court blocks, staff and
 |   facility booking lists are for managers only.
 | - Role checks live here (`role:` middleware; admins always pass).
 | - Ownership checks live in the policies (App\Policies), called from the
@@ -83,6 +85,8 @@ Route::middleware('auth:sanctum')->group(function () use ($admin, $facilityOwner
 
     // Courts: /facilities/{facility}/courts (index, store) and /courts/{court} (show, update, destroy)
     Route::apiResource('facilities.courts', CourtController::class)->shallow();
+    Route::post('courts/{court}/image', [CourtImageController::class, 'store']);
+    Route::delete('courts/{court}/image', [CourtImageController::class, 'destroy']);
 
     // Court schedule rules: save several days at once, or change one rule
     Route::get('courts/{court}/schedule-rules', [CourtScheduleRuleController::class, 'index']);

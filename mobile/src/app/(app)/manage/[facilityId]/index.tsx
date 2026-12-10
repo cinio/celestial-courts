@@ -63,6 +63,7 @@ export default function FacilityDashboard() {
     { title: 'New booking', icon: 'add-circle-outline', href: `/manage/${facilityId}/new-booking`, show: canManageBookings },
     { title: 'Courts & prices', icon: 'grid-outline', href: `/manage/${facilityId}/courts`, show: true },
     { title: 'Opening hours', icon: 'time-outline', href: `/manage/${facilityId}/hours`, show: access.can('manage-schedules') },
+    { title: 'Photos', icon: 'images-outline', href: `/manage/${facilityId}/photos`, show: access.isOwner },
     { title: 'Facility details', icon: 'create-outline', href: `/manage/${facilityId}/edit`, show: access.isOwner },
   ];
 

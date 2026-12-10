@@ -48,6 +48,14 @@ class Facility extends Model
         return $this->hasMany(FacilityImage::class)->orderBy('sort_order');
     }
 
+    /**
+     * The primary image, shown on cards. At most one image is primary.
+     */
+    public function coverImage(): HasOne
+    {
+        return $this->hasOne(FacilityImage::class)->where('is_primary', true);
+    }
+
     public function amenities(): BelongsToMany
     {
         return $this->belongsToMany(Amenity::class);

@@ -46,6 +46,8 @@ export interface Court {
   name: string;
   court_number: number | null;
   description: string | null;
+  /** The court's photo, or null. */
+  image_url: string | null;
   is_active: boolean;
   sport?: Sport;
 }
@@ -76,6 +78,7 @@ export interface AvailableCourt {
   id: number;
   name: string;
   court_number: number | null;
+  image_url: string | null;
   sport: { id: number; name: string } | null;
   start_at: string;
   end_at: string;
@@ -107,6 +110,9 @@ export interface Facility {
   price_range?: PriceRange | null;
   sports?: Sport[];
   cancellation_policy?: CancellationPolicy | null;
+  /** Search results and ?mine=1: the primary image. */
+  cover_image?: FacilityImage | null;
+  /** Detail only: the whole gallery, in order. */
   images?: FacilityImage[];
   amenities?: Amenity[];
   courts?: Court[];

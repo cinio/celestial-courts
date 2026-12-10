@@ -40,6 +40,7 @@ class FacilityService
     public function search(array $filters, int $perPage, int $page): LengthAwarePaginator
     {
         $query = $this->facilityRepository->query()
+            ->with('coverImage')
             ->where('is_active', true)
             ->when($filters['q'] ?? null, fn (Builder $q, $term) => $q->where('name', 'like', '%' . $term . '%'))
             ->when($filters['city'] ?? null, fn (Builder $q, $city) => $q->where('city', $city))
@@ -88,6 +89,7 @@ class FacilityService
                         'id' => $entry['court']->id,
                         'name' => $entry['court']->name,
                         'court_number' => $entry['court']->court_number,
+                        'image_url' => $entry['court']->imageUrl(),
                         'sport' => $entry['court']->sport ? ['id' => $entry['court']->sport->id, 'name' => $entry['court']->sport->name] : null,
                         'start_at' => $entry['slots'][0]['start_at'],
                         'end_at' => end($entry['slots'])['end_at'],
@@ -129,6 +131,7 @@ class FacilityService
     public function getAll(?User $member = null): Collection
     {
         $facilities = $this->facilityRepository->query()
+            ->with('coverImage')
             ->when($member, fn ($query) => $query
                 ->where(fn ($query) => $query
                     ->where('owner_id', $member->id)

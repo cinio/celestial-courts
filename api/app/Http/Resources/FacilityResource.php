@@ -43,6 +43,12 @@ class FacilityResource extends JsonResource
                 fn () => $this->defaultCancellationPolicy ? new CancellationPolicyResource($this->defaultCancellationPolicy) : null,
             ),
 
+            // Search results and ?mine=1: the primary image, or null.
+            'cover_image' => $this->whenLoaded(
+                'coverImage',
+                fn () => $this->coverImage ? new FacilityImageResource($this->coverImage) : null,
+            ),
+
             'images' => FacilityImageResource::collection(
                 $this->whenLoaded('images'),
             ),

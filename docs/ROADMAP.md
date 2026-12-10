@@ -229,8 +229,15 @@ Android app. Online payments and money movement follow afterwards.
 a court free for the whole range (up to 6 hours), and lists those courts in `available_courts` with the
 total price. In the app, each court has a Hold button that books exactly that time.
 
+**Changed after Phase 4: photos.** Courts have one photo each (`POST`/`DELETE /courts/{court}/image`,
+`image_url` on courts and `available_courts`); facilities keep their gallery. Search results and
+`?mine=1` include each facility's `cover_image`. In the app, results show the cover and court photos,
+the facility page shows the gallery and court photos, and owners add photos, pick the cover and set
+court photos from their phone (`expo-image-picker`). Uploads go up to 5 MB, so nginx and PHP now
+accept bodies up to 8 MB.
+
 **Carry into later phases**
-- In the app, owners can't yet manage images, amenities, schedule rules, court blocks, cancellation
+- In the app, owners can't yet reorder photos or manage amenities, schedule rules, court blocks, cancellation
   policies or staff. The API supports all of them.
 - "Near me" search needs `expo-location` and the user's permission.
 - Booking times are UTC+8 only. A facility outside the Philippines would need a per-facility time zone.

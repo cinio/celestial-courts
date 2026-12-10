@@ -15,6 +15,7 @@ export default function AppLayout() {
       <Stack.Screen name="manage/[facilityId]/index" options={{ title: '' }} />
       <Stack.Screen name="manage/[facilityId]/edit" options={{ title: 'Facility details' }} />
       <Stack.Screen name="manage/[facilityId]/courts" options={{ title: 'Courts' }} />
+      <Stack.Screen name="manage/[facilityId]/photos" options={{ title: 'Photos' }} />
       <Stack.Screen name="manage/[facilityId]/hours" options={{ title: 'Opening hours' }} />
       <Stack.Screen name="manage/[facilityId]/new-booking" options={{ title: 'New booking' }} />
       <Stack.Screen name="manage/court/[courtId]/pricing" options={{ title: 'Prices' }} />

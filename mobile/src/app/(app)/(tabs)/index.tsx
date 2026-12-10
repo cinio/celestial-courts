@@ -4,8 +4,10 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { CourtPhoto } from '@/components/CourtPhoto';
 import { DateStrip } from '@/components/DateStrip';
 import { FacilityCard } from '@/components/FacilityCard';
+import { PhotoViewer, type ViewerState } from '@/components/PhotoViewer';
 import { TimeRangePicker, type TimeRange } from '@/components/TimeRangePicker';
 import { Button, Chip, ChipRow, EmptyState, ErrorView, LoadingView } from '@/components/ui';
 import { api, ApiError, errorMessage } from '@/lib/api';
@@ -30,6 +32,7 @@ export default function ExploreScreen() {
   const [sportId, setSportId] = useState<number | null>(null);
   const [date, setDate] = useState(DATES[0]);
   const [time, setTime] = useState<TimeRange | null>(null);
+  const [viewer, setViewer] = useState<ViewerState>(null);
   const sports = useSports();
 
   // Search as the user types, without a request per keystroke.
@@ -65,6 +68,15 @@ export default function ExploreScreen() {
   });
 
   // Hold the exact searched time on one court, then confirm on the booking screen.
+  // Swipe through the free courts' photos at this venue.
+  const openCourtPhotos = (facility: Facility, courtId: number) => {
+    const withPhotos = (facility.available_courts ?? []).filter((court) => court.image_url);
+    setViewer({
+      photos: withPhotos.map((court) => ({ url: court.image_url!, caption: `${court.name} · ${facility.name}` })),
+      index: Math.max(0, withPhotos.findIndex((court) => court.id === courtId)),
+    });
+  };
+
   const hold = useMutation({
     mutationFn: async (court: AvailableCourt) =>
       (await api.post<Booking>('/bookings', { court_id: court.id, start_at: court.start_at, end_at: court.end_at })).data,
@@ -138,56 +150,65 @@ export default function ExploreScreen() {
   }
 
   return (
-    <FlatList
-      data={facilities}
-      keyExtractor={(facility) => String(facility.id)}
-      ListHeaderComponent={header}
-      contentContainerStyle={styles.list}
-      renderItem={({ item }) => (
-        <View style={styles.item}>
-          <FacilityCard facility={item} onPress={() => router.push(`/facility/${item.id}`)}>
-            {time && item.available_courts?.length ? (
-              <View style={styles.courts}>
-                {item.available_courts.map((court) => (
-                  <View key={court.id} style={styles.court}>
-                    <View style={styles.flex}>
-                      <Text style={font.body}>{court.name}</Text>
-                      <Text style={font.small}>
-                        {court.sport?.name ? `${court.sport.name} · ` : ''}
-                        {peso(court.total_price)}
-                      </Text>
+    <>
+      <FlatList
+        data={facilities}
+        keyExtractor={(facility) => String(facility.id)}
+        ListHeaderComponent={header}
+        contentContainerStyle={styles.list}
+        renderItem={({ item }) => (
+          <View style={styles.item}>
+            <FacilityCard facility={item} onPress={() => router.push(`/facility/${item.id}`)}>
+              {time && item.available_courts?.length ? (
+                <View style={styles.courts}>
+                  {item.available_courts.map((court) => (
+                    <View key={court.id} style={styles.court}>
+                      <CourtPhoto
+                        url={court.image_url}
+                        size={44}
+                        label={court.name}
+                        onPress={() => openCourtPhotos(item, court.id)}
+                      />
+                      <View style={styles.flex}>
+                        <Text style={font.body}>{court.name}</Text>
+                        <Text style={font.small}>
+                          {court.sport?.name ? `${court.sport.name} · ` : ''}
+                          {peso(court.total_price)}
+                        </Text>
+                      </View>
+                      <Button
+                        title="Hold"
+                        compact
+                        onPress={() => hold.mutate(court)}
+                        loading={hold.isPending && hold.variables?.id === court.id}
+                        disabled={hold.isPending}
+                      />
                     </View>
-                    <Button
-                      title="Hold"
-                      compact
-                      onPress={() => hold.mutate(court)}
-                      loading={hold.isPending && hold.variables?.id === court.id}
-                      disabled={hold.isPending}
-                    />
-                  </View>
-                ))}
-              </View>
-            ) : null}
-          </FacilityCard>
-        </View>
-      )}
-      ItemSeparatorComponent={() => <View style={styles.separator} />}
-      ListEmptyComponent={
-        <EmptyState
-          title={time ? 'No courts free then' : 'No facilities found'}
-          message={
-            time
-              ? `Nothing is free ${formatDate(date)} from ${formatTimeRange(time.start, time.end)}. Try a shorter time, another hour or another day.`
-              : 'Nothing has a free court that day. Try another day or sport.'
-          }
-        />
-      }
-      onEndReached={() => search.hasNextPage && !search.isFetchingNextPage && search.fetchNextPage()}
-      onEndReachedThreshold={0.4}
-      ListFooterComponent={search.isFetchingNextPage ? <ActivityIndicator style={styles.more} /> : undefined}
-      refreshControl={<RefreshControl refreshing={search.isRefetching && !search.isFetchingNextPage} onRefresh={() => void search.refetch()} />}
-      keyboardShouldPersistTaps="handled"
-    />
+                  ))}
+                </View>
+              ) : null}
+            </FacilityCard>
+          </View>
+        )}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListEmptyComponent={
+          <EmptyState
+            title={time ? 'No courts free then' : 'No facilities found'}
+            message={
+              time
+                ? `Nothing is free ${formatDate(date)} from ${formatTimeRange(time.start, time.end)}. Try a shorter time, another hour or another day.`
+                : 'Nothing has a free court that day. Try another day or sport.'
+            }
+          />
+        }
+        onEndReached={() => search.hasNextPage && !search.isFetchingNextPage && search.fetchNextPage()}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={search.isFetchingNextPage ? <ActivityIndicator style={styles.more} /> : undefined}
+        refreshControl={<RefreshControl refreshing={search.isRefetching && !search.isFetchingNextPage} onRefresh={() => void search.refetch()} />}
+        keyboardShouldPersistTaps="handled"
+      />
+      <PhotoViewer state={viewer} onClose={() => setViewer(null)} />
+    </>
   );
 }
 

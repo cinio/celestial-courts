@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 class Court extends Model
 {
@@ -26,6 +27,15 @@ class Court extends Model
         'is_active' => 'boolean',
         'deleted_at' => 'datetime',
     ];
+
+    /**
+     * Public URL of the court's photo, or null. image_path is set only by
+     * CourtService::setImage, so it is not fillable.
+     */
+    public function imageUrl(): ?string
+    {
+        return $this->image_path ? Storage::disk('public')->url($this->image_path) : null;
+    }
 
     public function facility(): BelongsTo
     {

@@ -147,6 +147,7 @@ class FacilitySearchTest extends TestCase
                 'id' => $free->id,
                 'name' => 'Court 1',
                 'court_number' => $free->court_number,
+                'image_url' => null,
                 'sport' => ['id' => $sport->id, 'name' => 'Badminton'],
                 'start_at' => '2030-06-10 17:00',
                 'end_at' => '2030-06-10 20:00',
@@ -164,6 +165,24 @@ class FacilitySearchTest extends TestCase
 
         // Without a time range there is no available_courts.
         $this->getJson('/api/facilities?date=' . self::NEXT_MONDAY)->assertJsonMissingPath('data.0.available_courts');
+    }
+
+    public function test_results_and_my_facilities_show_the_cover_image(): void
+    {
+        $owner = $this->actingAsOwner();
+        $facility = $this->facilityOwnedBy($owner, ['name' => 'Photo Courts']);
+        $facility->images()->create(['image_url' => 'facilities/1/side.jpg', 'sort_order' => 1, 'is_primary' => false]);
+        $cover = $facility->images()->create(['image_url' => 'facilities/1/front.jpg', 'sort_order' => 2, 'is_primary' => true]);
+        Facility::factory()->create(['name' => 'Plain Courts']);
+
+        $this->getJson('/api/facilities')
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'Photo Courts')
+            ->assertJsonPath('data.0.cover_image.id', $cover->id)
+            ->assertJsonPath('data.0.cover_image.url', $cover->url())
+            ->assertJsonPath('data.1.cover_image', null);
+
+        $this->getJson('/api/facilities?mine=1')->assertJsonPath('data.0.cover_image.id', $cover->id);
     }
 
     public function test_search_by_time_respects_the_sport(): void

@@ -23,6 +23,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'is_active', type: 'boolean', example: true),
         new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
         new OA\Property(property: 'price_range', ref: '#/components/schemas/PriceRange', description: 'In search results and the detail.'),
+        new OA\Property(property: 'cover_image', ref: '#/components/schemas/FacilityImage', nullable: true, description: 'In search results and with mine=1: the primary image, or null.'),
         new OA\Property(property: 'membership', description: 'Only with mine=1: your role here and what you may do.', properties: [
             new OA\Property(property: 'role', type: 'string', enum: ['owner', 'staff']),
             new OA\Property(property: 'permissions', type: 'array', items: new OA\Items(ref: '#/components/schemas/StaffPermissionSlug')),
@@ -31,6 +32,7 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'id', type: 'integer'),
             new OA\Property(property: 'name', type: 'string', example: 'Badminton Court 1'),
             new OA\Property(property: 'court_number', type: 'integer', nullable: true),
+            new OA\Property(property: 'image_url', type: 'string', format: 'uri', nullable: true),
             new OA\Property(property: 'sport', properties: [
                 new OA\Property(property: 'id', type: 'integer'),
                 new OA\Property(property: 'name', type: 'string'),

@@ -1,6 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { CourtPhoto } from '@/components/CourtPhoto';
+import { PhotoViewer, type ViewerPhoto, type ViewerState } from '@/components/PhotoViewer';
 import { Button, Card, Chip, ErrorView, InfoRow, LoadingView, Screen, SectionTitle } from '@/components/ui';
 import { errorMessage } from '@/lib/api';
 import { describeRefundRules } from '@/lib/booking';
@@ -11,6 +14,7 @@ import { colors, font, radius, spacing } from '@/lib/theme';
 export default function FacilityScreen() {
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const facility = useFacility(id);
+  const [viewer, setViewer] = useState<ViewerState>(null);
 
   if (facility.isPending) return <LoadingView />;
   if (facility.isError) return <ErrorView message={errorMessage(facility.error)} onRetry={() => facility.refetch()} />;
@@ -18,6 +22,14 @@ export default function FacilityScreen() {
   const f = facility.data;
   const courts = (f.courts ?? []).filter((court) => court.is_active);
   const hours = [...(f.operating_hours ?? [])].sort((a, b) => a.day_of_week - b.day_of_week);
+
+  const galleryPhotos: ViewerPhoto[] = (f.images ?? []).map((image) => ({ url: image.url, caption: image.alt_text ?? f.name }));
+  // Court photos open as their own set, so swiping goes court to court.
+  const courtsWithPhotos = courts.filter((court) => court.image_url);
+  const courtPhotos: ViewerPhoto[] = courtsWithPhotos.map((court) => ({
+    url: court.image_url!,
+    caption: [court.name, court.sport?.name].filter(Boolean).join(' · '),
+  }));
 
   return (
     <>
@@ -36,8 +48,15 @@ export default function FacilityScreen() {
       >
         {f.images?.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.images}>
-            {f.images.map((image) => (
-              <Image key={image.id} source={{ uri: imageUrl(image.url) }} style={styles.image} accessibilityLabel={image.alt_text ?? f.name} />
+            {f.images.map((image, index) => (
+              <Pressable
+                key={image.id}
+                onPress={() => setViewer({ photos: galleryPhotos, index })}
+                accessibilityRole="imagebutton"
+                accessibilityLabel={`View photo ${index + 1} of ${f.images!.length}: ${image.alt_text ?? f.name}`}
+              >
+                <Image source={{ uri: imageUrl(image.url) }} style={styles.image} />
+              </Pressable>
             ))}
           </ScrollView>
         ) : null}
@@ -88,10 +107,18 @@ export default function FacilityScreen() {
         <Card>
           {courts.length ? (
             courts.map((court) => (
-              <Text key={court.id} style={font.body}>
-                {court.name}
-                {court.sport ? <Text style={font.small}> · {court.sport.name}</Text> : null}
-              </Text>
+              <View key={court.id} style={styles.court}>
+                <CourtPhoto
+                  url={court.image_url}
+                  size={48}
+                  label={court.name}
+                  onPress={() => setViewer({ photos: courtPhotos, index: courtsWithPhotos.indexOf(court) })}
+                />
+                <View style={styles.flex}>
+                  <Text style={font.body}>{court.name}</Text>
+                  {court.sport ? <Text style={font.small}>{court.sport.name}</Text> : null}
+                </View>
+              </View>
             ))
           ) : (
             <Text style={font.small}>No courts yet.</Text>
@@ -124,6 +151,7 @@ export default function FacilityScreen() {
           <Text style={font.small}>Unconfirmed holds can always be cancelled. Pay at the venue.</Text>
         </Card>
       </Screen>
+      <PhotoViewer state={viewer} onClose={() => setViewer(null)} />
     </>
   );
 }
@@ -135,6 +163,8 @@ const styles = StyleSheet.create({
   price: { fontSize: 16, fontWeight: '600', color: colors.primary },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   link: { color: colors.primary, fontWeight: '600', fontSize: 15 },
+  court: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  flex: { flex: 1 },
   hourRow: { flexDirection: 'row', justifyContent: 'space-between' },
   closed: { fontSize: 15, color: colors.muted },
 });

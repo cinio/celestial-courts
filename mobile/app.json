@@ -29,7 +29,15 @@
       "expo-status-bar",
       "expo-secure-store",
       "expo-splash-screen",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Celestial Courts uses your photos so you can add pictures of your facility and its courts.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

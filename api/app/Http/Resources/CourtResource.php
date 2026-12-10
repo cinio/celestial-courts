@@ -19,6 +19,7 @@ class CourtResource extends JsonResource
             'name' => $this->name,
             'court_number' => $this->court_number,
             'description' => $this->description,
+            'image_url' => $this->imageUrl(),
             'is_active' => (bool) $this->is_active,
 
             'sport' => new SportResource(

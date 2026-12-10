@@ -10,12 +10,15 @@ use App\Models\CancellationPolicy;
 use App\Models\Court;
 use App\Models\CourtPricingRule;
 use App\Models\Facility;
+use App\Models\FacilityImage;
 use App\Models\FacilityOperatingHour;
 use App\Models\Sport;
 use App\Models\User;
 use App\Services\BookingService;
 use App\Support\LocalTime;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -27,12 +30,14 @@ use Illuminate\Validation\ValidationException;
  *
  * Venue names and street addresses are real (public listings, Dec 2026).
  * Everything else is invented test data: courts, prices, opening hours,
- * amenities and bookings. Coordinates come from the listings' plus codes
+ * amenities, bookings and photos. The photos are drawings made by
+ * database/seeders/images/make_court_images.py, not pictures of the real
+ * venues. Coordinates come from the listings' plus codes
  * where they had one, otherwise they are approximate for the street/area.
  * No phone numbers or emails are set, so nothing points at the real venue.
  *
- * Safe to run again: existing rows are kept, and bookings are only added
- * to venues that have none.
+ * Safe to run again: existing rows are kept, and bookings and photos are
+ * only added to venues and courts that have none.
  */
 class CebuTestDataSeeder extends Seeder
 {
@@ -161,6 +166,7 @@ class CebuTestDataSeeder extends Seeder
             $facility->amenities()->syncWithoutDetaching($amenities->only($venue['amenities'])->values()->all());
             $this->hours($facility, $venue);
             $this->policy($facility);
+            $this->facilityPhotos($facility);
 
             $courts = [];
             foreach ($venue['courts'] as $sport => $count) {
@@ -170,6 +176,7 @@ class CebuTestDataSeeder extends Seeder
                         ['court_number' => count($courts) + 1, 'is_active' => true],
                     );
                     $this->prices($court, $venue['base'][$sport]);
+                    $this->courtPhoto($court, "{$facility->slug}-{$sport}-court.jpg");
                     $courts[] = $court;
                 }
             }
@@ -264,6 +271,46 @@ class CebuTestDataSeeder extends Seeder
             'email' => null,
             'is_active' => true,
         ]);
+    }
+
+    /**
+     * A view of the hall (the cover) and an overview of the courts.
+     */
+    private function facilityPhotos(Facility $facility): void
+    {
+        if ($facility->images()->exists()) {
+            return;
+        }
+
+        $photos = [
+            ['hall', "Inside {$facility->name}"],
+            ['courts', "Courts at {$facility->name}"],
+        ];
+
+        foreach ($photos as $index => [$kind, $alt]) {
+            FacilityImage::create([
+                'facility_id' => $facility->id,
+                'image_url' => $this->storePhoto("{$facility->slug}-{$kind}.jpg", "facilities/{$facility->id}"),
+                'alt_text' => $alt,
+                'sort_order' => $index + 1,
+                'is_primary' => $index === 0,
+            ]);
+        }
+    }
+
+    private function courtPhoto(Court $court, string $file): void
+    {
+        if ($court->image_path === null) {
+            $court->forceFill(['image_path' => $this->storePhoto($file, "courts/{$court->id}")])->save();
+        }
+    }
+
+    /**
+     * Copy a bundled photo onto the public disk; returns its path there.
+     */
+    private function storePhoto(string $file, string $directory): string
+    {
+        return Storage::disk('public')->putFile($directory, new File(database_path("seeders/images/{$file}")));
     }
 
     private function hours(Facility $facility, array $venue): void

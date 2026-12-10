@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
@@ -8,11 +9,17 @@ import type { Facility } from '@/lib/types';
 import { Card } from './ui';
 
 export function FacilityCard({ facility, onPress, badge, children }: { facility: Facility; onPress: () => void; badge?: string; children?: ReactNode }) {
-  const image = facility.images?.find((i) => i.is_primary) ?? facility.images?.[0];
+  const image = facility.cover_image ?? facility.images?.find((i) => i.is_primary) ?? facility.images?.[0];
 
   return (
     <Card onPress={onPress} style={styles.card}>
-      {image ? <Image source={{ uri: imageUrl(image.url) }} style={styles.image} accessibilityIgnoresInvertColors /> : null}
+      {image ? (
+        <Image source={{ uri: imageUrl(image.url) }} style={styles.image} accessibilityLabel={image.alt_text ?? facility.name} />
+      ) : (
+        <View style={[styles.image, styles.placeholder]}>
+          <Ionicons name="image-outline" size={28} color={colors.muted} />
+        </View>
+      )}
       <View style={styles.body}>
         <View style={styles.titleRow}>
           <Text style={[font.heading, styles.title]} numberOfLines={1}>
@@ -42,7 +49,8 @@ export function FacilityCard({ facility, onPress, badge, children }: { facility:
 
 const styles = StyleSheet.create({
   card: { padding: 0, overflow: 'hidden' },
-  image: { width: '100%', height: 140, backgroundColor: colors.border },
+  image: { width: '100%', height: 150, backgroundColor: colors.border },
+  placeholder: { alignItems: 'center', justifyContent: 'center' },
   body: { padding: spacing.lg, gap: spacing.xs },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { flex: 1 },
