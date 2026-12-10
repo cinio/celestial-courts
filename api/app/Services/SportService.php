@@ -24,7 +24,7 @@ class SportService
         return $this->sportRepository->create([
             ...$data,
             'slug' => $this->uniqueSlug($data['name']),
-        ]);
+        ])->refresh(); // picks up column defaults such as is_active
     }
 
     public function update(Sport $sport, array $data): Sport

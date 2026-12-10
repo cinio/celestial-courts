@@ -14,15 +14,23 @@ class CourtPricingRule extends Model
 
     protected $fillable = [
         'court_id',
+        'name',
         'day_of_week',
         'start_time',
         'end_time',
         'price',
+        'currency',
+        'effective_from',
+        'effective_until',
+        'is_active',
     ];
 
     protected $casts = [
         'day_of_week' => 'integer',
         'price' => 'decimal:2',
+        'effective_from' => 'date',
+        'effective_until' => 'date',
+        'is_active' => 'boolean',
         'deleted_at' => 'datetime',
     ];
 

@@ -17,22 +17,16 @@ class Amenity extends Model
         'slug',
         'description',
         'icon',
+        'is_active',
     ];
 
     protected $casts = [
+        'is_active' => 'boolean',
         'deleted_at' => 'datetime',
     ];
 
     public function facilities(): BelongsToMany
     {
         return $this->belongsToMany(Facility::class);
-    }
-
-    public function amenities(): BelongsToMany
-    {
-        return $this->belongsToMany(
-            Amenity::class,
-            'amenity_facility',
-        )->using(AmenityFacility::class);
     }
 }

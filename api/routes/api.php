@@ -1,19 +1,26 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Http\Controllers\Amenity\AmenityController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Court\CourtBlockController;
 use App\Http\Controllers\Court\CourtController;
+use App\Http\Controllers\Court\CourtPricingRuleController;
 use App\Http\Controllers\Court\CourtScheduleRuleController;
+use App\Http\Controllers\Facility\CancellationPolicyController;
+use App\Http\Controllers\Facility\FacilityAmenityController;
 use App\Http\Controllers\Facility\FacilityController;
 use App\Http\Controllers\Facility\FacilityImageController;
 use App\Http\Controllers\Facility\FacilityOperatingHoursController;
+use App\Http\Controllers\Facility\FacilityStaffController;
 use App\Http\Controllers\Sport\SportController;
 use Illuminate\Support\Facades\Route;
 
 /*
 | Access rules
-| - Any signed-in user can read sports, facilities and their courts, images,
-|   operating hours and schedule rules.
+| - Any signed-in user can read sports, amenities, facilities and their
+|   courts, images, operating hours, schedule rules, pricing rules and
+|   cancellation policies. Court blocks and staff are for managers only.
 | - Role checks live here (`role:` middleware; admins always pass).
 | - Ownership checks live in the policies (App\Policies), called from the
 |   FormRequests and controllers.
@@ -45,19 +52,42 @@ Route::middleware('auth:sanctum')->group(function () use ($admin, $facilityOwner
     Route::post('facilities', [FacilityController::class, 'store'])->middleware($facilityOwner);
     Route::apiResource('facilities', FacilityController::class)->except(['store']);
 
+    // Amenities: admin-managed catalogue; owners choose theirs per facility
+    Route::apiResource('amenities', AmenityController::class)->only(['index', 'show']);
+    Route::apiResource('amenities', AmenityController::class)->except(['index', 'show'])->middleware($admin);
+    Route::get('facilities/{facility}/amenities', [FacilityAmenityController::class, 'index']);
+    Route::put('facilities/{facility}/amenities', [FacilityAmenityController::class, 'update']);
+
     // Images (scoped: an image of another facility is a 404)
     Route::apiResource('facilities.images', FacilityImageController::class)->scoped();
     Route::post('facilities/{facility}/images/{image}/sort', [FacilityImageController::class, 'sort'])
         ->scopeBindings();
 
-    // Operating hours: the whole week is read and saved at once
+    // Operating hours: save the whole week at once, or change one day
     Route::get('facilities/{facility}/operating-hours', [FacilityOperatingHoursController::class, 'index']);
     Route::post('facilities/{facility}/operating-hours', [FacilityOperatingHoursController::class, 'store']);
+    Route::apiResource('facilities.operating-hours', FacilityOperatingHoursController::class)
+        ->only(['show', 'update', 'destroy'])
+        ->scoped();
+
+    // Cancellation policies
+    Route::apiResource('facilities.cancellation-policies', CancellationPolicyController::class)->scoped();
+
+    // Staff
+    Route::get('staff-permissions', [FacilityStaffController::class, 'permissions']);
+    Route::apiResource('facilities.staff', FacilityStaffController::class)->scoped();
 
     // Courts: /facilities/{facility}/courts (index, store) and /courts/{court} (show, update, destroy)
     Route::apiResource('facilities.courts', CourtController::class)->shallow();
 
-    // Court schedule rules
+    // Court schedule rules: save several days at once, or change one rule
     Route::get('courts/{court}/schedule-rules', [CourtScheduleRuleController::class, 'index']);
     Route::post('courts/{court}/schedule-rules', [CourtScheduleRuleController::class, 'store']);
+    Route::apiResource('courts.schedule-rules', CourtScheduleRuleController::class)
+        ->only(['show', 'update', 'destroy'])
+        ->scoped();
+
+    // Court blocks and pricing rules
+    Route::apiResource('courts.blocks', CourtBlockController::class)->scoped();
+    Route::apiResource('courts.pricing-rules', CourtPricingRuleController::class)->scoped();
 });

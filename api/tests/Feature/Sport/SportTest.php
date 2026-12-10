@@ -32,7 +32,8 @@ class SportTest extends TestCase
         $this->postJson('/api/sports', ['name' => 'Tennis', 'description' => 'Outdoor'])
             ->assertCreated()
             ->assertJsonPath('data.name', 'Tennis')
-            ->assertJsonPath('data.slug', 'tennis-2');
+            ->assertJsonPath('data.slug', 'tennis-2')
+            ->assertJsonPath('data.is_active', true);
     }
 
     public function test_non_admins_cannot_create_update_or_delete_sports(): void

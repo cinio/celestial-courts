@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Contracts\Repositories\CourtScheduleRuleRepositoryInterface;
 use App\Models\Court;
+use App\Models\CourtScheduleRule;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -45,5 +46,17 @@ class CourtScheduleRuleService
         });
 
         return $this->getByCourt($court);
+    }
+
+    public function update(CourtScheduleRule $rule, array $data): CourtScheduleRule
+    {
+        $this->courtScheduleRuleRepository->update($rule, $data);
+
+        return $rule->refresh();
+    }
+
+    public function delete(CourtScheduleRule $rule): void
+    {
+        $this->courtScheduleRuleRepository->delete($rule);
     }
 }

@@ -16,12 +16,16 @@ class FacilityService
     }
 
     /**
-     * All facilities, or only those owned by $ownerId.
+     * All facilities, or only those $member owns or is active staff at.
      */
-    public function getAll(?int $ownerId = null): Collection
+    public function getAll(?User $member = null): Collection
     {
         return $this->facilityRepository->query()
-            ->when($ownerId, fn ($query) => $query->where('owner_id', $ownerId))
+            ->when($member, fn ($query) => $query->where(
+                fn ($query) => $query
+                    ->where('owner_id', $member->id)
+                    ->orWhereHas('staff', fn ($staff) => $staff->where('user_id', $member->id)->where('is_active', true)),
+            ))
             ->orderBy('name')
             ->get();
     }
@@ -40,7 +44,7 @@ class FacilityService
             ...$data,
             'owner_id' => $owner->id,
             'slug' => $this->uniqueSlug($data['name']),
-        ]);
+        ])->refresh(); // picks up column defaults such as is_active
     }
 
     public function update(Facility $facility, array $data): Facility

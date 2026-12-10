@@ -12,6 +12,382 @@
         }
     ],
     "paths": {
+        "/amenities": {
+            "get": {
+                "tags": [
+                    "Amenities"
+                ],
+                "summary": "List amenities",
+                "operationId": "b40ba87d010173319b173aaa469e5506",
+                "responses": {
+                    "200": {
+                        "description": "The catalogue, by name",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Amenity"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Amenities"
+                ],
+                "summary": "Create an amenity (admin)",
+                "operationId": "5f44784d0597c95a2b55cd4474254fab",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "description": "Unique.",
+                                        "type": "string",
+                                        "example": "Water Station",
+                                        "maxLength": 255
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "icon": {
+                                        "type": "string",
+                                        "example": "water",
+                                        "nullable": true,
+                                        "maxLength": 100
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Amenity"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/amenities/{amenity}": {
+            "get": {
+                "tags": [
+                    "Amenities"
+                ],
+                "summary": "Get an amenity",
+                "operationId": "b8c2208419f79ab4656fe88516580c91",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AmenityId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Amenity"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Amenities"
+                ],
+                "summary": "Update an amenity (admin)",
+                "operationId": "0c3e4d1a96a4c28b840e72eaad9e77e2",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AmenityId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "description": "Unique.",
+                                        "type": "string",
+                                        "example": "Water Station",
+                                        "maxLength": 255
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "icon": {
+                                        "type": "string",
+                                        "example": "water",
+                                        "nullable": true,
+                                        "maxLength": 100
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Amenity"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Amenities"
+                ],
+                "summary": "Delete an amenity (admin)",
+                "description": "Also removes it from every facility.",
+                "operationId": "6fa6536e3847d882431674106a51e245",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AmenityId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/facilities/{facility}/amenities": {
+            "get": {
+                "tags": [
+                    "Amenities"
+                ],
+                "summary": "List a facility's amenities",
+                "operationId": "c8829a98e5bf7582af6f36ff6c99b6ed",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Amenities, by name",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Amenity"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Amenities"
+                ],
+                "summary": "Set a facility's amenities (owner)",
+                "description": "Replaces the whole list. Only the owner can do this, not staff.",
+                "operationId": "3f78393ca47d048934fbf6bbd11af15f",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "amenity_ids"
+                                ],
+                                "properties": {
+                                    "amenity_ids": {
+                                        "description": "Active catalogue amenities. Send [] to clear.",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "example": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The facility's amenities after saving",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Amenity"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
         "/auth/register": {
             "post": {
                 "tags": [
@@ -467,6 +843,796 @@
                 }
             }
         },
+        "/facilities/{facility}/cancellation-policies": {
+            "get": {
+                "tags": [
+                    "Cancellation policies"
+                ],
+                "summary": "List cancellation policies",
+                "operationId": "e74554385a4a2806634b269692e2d964",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Policies, default first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CancellationPolicy"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Cancellation policies"
+                ],
+                "summary": "Create (owner, or staff with manage-pricing)",
+                "description": "The first policy of a facility becomes its default.",
+                "operationId": "d64335a0ea2e0de9241f7fae6179eb2e",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "rules"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Standard",
+                                        "maxLength": 255
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "is_default": {
+                                        "description": "Making a policy the default unsets the previous one.",
+                                        "type": "boolean"
+                                    },
+                                    "is_active": {
+                                        "type": "boolean"
+                                    },
+                                    "rules": {
+                                        "type": "array",
+                                        "items": {
+                                            "$ref": "#/components/schemas/CancellationPolicyRule"
+                                        },
+                                        "maxItems": 10,
+                                        "minItems": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/CancellationPolicy"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/facilities/{facility}/cancellation-policies/{cancellation_policy}": {
+            "get": {
+                "tags": [
+                    "Cancellation policies"
+                ],
+                "summary": "Get one",
+                "operationId": "5fb5f56892327ee2106cced047cee188",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/CancellationPolicyId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/CancellationPolicy"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Cancellation policies"
+                ],
+                "summary": "Update (owner, or staff with manage-pricing)",
+                "description": "Partial update.",
+                "operationId": "214a3c247a4f3cb70716a5e3e1fbdcc4",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/CancellationPolicyId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "is_default": {
+                                        "description": "Cannot be set to false; make another policy the default instead.",
+                                        "type": "boolean"
+                                    },
+                                    "is_active": {
+                                        "description": "The default policy must stay active.",
+                                        "type": "boolean"
+                                    },
+                                    "rules": {
+                                        "description": "When sent, replaces all rules.",
+                                        "type": "array",
+                                        "items": {
+                                            "$ref": "#/components/schemas/CancellationPolicyRule"
+                                        },
+                                        "maxItems": 10,
+                                        "minItems": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/CancellationPolicy"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Cancellation policies"
+                ],
+                "summary": "Delete (owner, or staff with manage-pricing)",
+                "description": "Deleting the default makes the newest active policy the default.",
+                "operationId": "d06d18238cd4587964640d3538f76d18",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/CancellationPolicyId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/courts/{court}/blocks": {
+            "get": {
+                "tags": [
+                    "Court blocks"
+                ],
+                "summary": "List court blocks",
+                "description": "Only the owner, staff with manage-schedules, and admins can see blocks; their reason and notes may be private.",
+                "operationId": "8e8656455a48dca0f23a683e5b8d5faa",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "Only blocks ending after this (facility-local YYYY-MM-DD HH:MM).",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "Only blocks starting before this.",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Blocks, earliest first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CourtBlock"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Court blocks"
+                ],
+                "summary": "Create (owner, or staff with manage-schedules)",
+                "operationId": "a78d4875e94be969ee25196d0435be90",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CourtBlockInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/CourtBlock"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/courts/{court}/blocks/{block}": {
+            "get": {
+                "tags": [
+                    "Court blocks"
+                ],
+                "summary": "Get one",
+                "description": "Only the owner, staff with manage-schedules, and admins can see blocks; their reason and notes may be private.",
+                "operationId": "7665f7eeb0f4f35d54ad4b4312923f63",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/BlockId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/CourtBlock"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Court blocks"
+                ],
+                "summary": "Update (owner, or staff with manage-schedules)",
+                "operationId": "1baa7f380517ea5c8b0250cefe2010cc",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/BlockId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CourtBlockInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/CourtBlock"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Court blocks"
+                ],
+                "summary": "Delete (owner, or staff with manage-schedules)",
+                "operationId": "1e501c1d6aa433f96d3033191111d330",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/BlockId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/courts/{court}/pricing-rules": {
+            "get": {
+                "tags": [
+                    "Court pricing rules"
+                ],
+                "summary": "List court pricing rules",
+                "operationId": "ebd55187b07f32c7165af77fb39efc4c",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Rules: every-day rules first, then by day and start time",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CourtPricingRule"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Court pricing rules"
+                ],
+                "summary": "Create (owner, or staff with manage-pricing)",
+                "description": "Four kinds of rule: day + time, day only, time only, or neither (base price). A booking uses the most specific active rule that matches. Rules of the same kind may not overlap (same day, overlapping times and effective dates); that is a 422.",
+                "operationId": "7e4a482206e617bc09b1cad9dbd71459",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CourtPricingRuleInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/CourtPricingRule"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/courts/{court}/pricing-rules/{pricing_rule}": {
+            "get": {
+                "tags": [
+                    "Court pricing rules"
+                ],
+                "summary": "Get one",
+                "operationId": "ecadac9cfe82d65021387966035380ce",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PricingRuleId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/CourtPricingRule"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Court pricing rules"
+                ],
+                "summary": "Update (owner, or staff with manage-pricing)",
+                "description": "Four kinds of rule: day + time, day only, time only, or neither (base price). A booking uses the most specific active rule that matches. Rules of the same kind may not overlap (same day, overlapping times and effective dates); that is a 422.",
+                "operationId": "776ffbf7cd27b4c71b20039ffca4611e",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PricingRuleId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CourtPricingRuleInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/CourtPricingRule"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Court pricing rules"
+                ],
+                "summary": "Delete (owner, or staff with manage-pricing)",
+                "operationId": "cd3ebe471e496efd5c3b796f346d7de3",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PricingRuleId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
         "/facilities/{facility}/courts": {
             "get": {
                 "tags": [
@@ -513,7 +1679,7 @@
                 "tags": [
                     "Courts"
                 ],
-                "summary": "Add a court (owner)",
+                "summary": "Add a court (owner, or staff with manage-courts)",
                 "operationId": "091b18701170e5de288ce5ed1e77e778",
                 "parameters": [
                     {
@@ -607,7 +1773,7 @@
                 "tags": [
                     "Courts"
                 ],
-                "summary": "Update a court (owner)",
+                "summary": "Update a court (owner, or staff with manage-courts)",
                 "description": "A court cannot be moved to another facility.",
                 "operationId": "9a62944a589f32583a2f7bc44d31f04a",
                 "parameters": [
@@ -662,7 +1828,7 @@
                 "tags": [
                     "Courts"
                 ],
-                "summary": "Delete a court (owner)",
+                "summary": "Delete a court (owner, or staff with manage-courts)",
                 "operationId": "05ff8814e3cdf76514c9243c14162390",
                 "parameters": [
                     {
@@ -738,7 +1904,7 @@
                 "tags": [
                     "Court schedule rules"
                 ],
-                "summary": "Save schedule rules (owner)",
+                "summary": "Save schedule rules (owner, or staff with manage-schedules)",
                 "description": "Creates or replaces the rule for each day sent; other days are left alone. Times use HH:MM.",
                 "operationId": "8778eb0b15e1a0fb374826c1533e157d",
                 "parameters": [
@@ -852,7 +2018,7 @@
                     {
                         "name": "mine",
                         "in": "query",
-                        "description": "Set to 1 to list only facilities you own.",
+                        "description": "Set to 1 to list only facilities you own or work at as active staff.",
                         "required": false,
                         "schema": {
                             "type": "boolean"
@@ -1119,7 +2285,7 @@
                 "tags": [
                     "Operating hours"
                 ],
-                "summary": "Save the whole week (owner)",
+                "summary": "Save the whole week (owner, or staff with manage-schedules)",
                 "description": "Send all seven days. A day with null open/close times is closed. Times use HH:MM.",
                 "operationId": "5a8cf1de44f06b617f6715d546832152",
                 "parameters": [
@@ -1572,6 +2738,658 @@
                 }
             }
         },
+        "/staff-permissions": {
+            "get": {
+                "tags": [
+                    "Facility staff"
+                ],
+                "summary": "List the permissions an owner can grant",
+                "operationId": "7b9ec5e4de647eec62f903d3e78dddfe",
+                "responses": {
+                    "200": {
+                        "description": "The catalogue",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "slug": {
+                                                        "$ref": "#/components/schemas/StaffPermissionSlug"
+                                                    },
+                                                    "name": {
+                                                        "type": "string",
+                                                        "example": "Manage courts"
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    }
+                }
+            }
+        },
+        "/facilities/{facility}/staff": {
+            "get": {
+                "tags": [
+                    "Facility staff"
+                ],
+                "summary": "List facility staff",
+                "description": "Only the facility owner and admins can see the staff list.",
+                "operationId": "54b2bb9100a65f30cf7b7aabd2aee364",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Staff, oldest first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/FacilityStaff"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Facility staff"
+                ],
+                "summary": "Create (owner)",
+                "description": "Adds an existing account as staff and gives them the facility-staff role. 422 if no account uses the email, it is the owner, or they are already on the staff. A previously removed person is restored.",
+                "operationId": "bf65da2d42346d5446e4fecbc9c82efd",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "description": "Email of an existing account.",
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "ana@example.com"
+                                    },
+                                    "position": {
+                                        "type": "string",
+                                        "example": "Front desk",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "permissions": {
+                                        "type": "array",
+                                        "items": {
+                                            "$ref": "#/components/schemas/StaffPermissionSlug"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/FacilityStaff"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/facilities/{facility}/staff/{staff}": {
+            "get": {
+                "tags": [
+                    "Facility staff"
+                ],
+                "summary": "Get one",
+                "description": "Only the facility owner and admins can see the staff list.",
+                "operationId": "ab8a585a439483f54788f2016072d06e",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/StaffId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/FacilityStaff"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Facility staff"
+                ],
+                "summary": "Update (owner)",
+                "description": "Partial update.",
+                "operationId": "92172d917dbebba8bdbf10e5c08eb25b",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/StaffId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "position": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "is_active": {
+                                        "type": "boolean"
+                                    },
+                                    "permissions": {
+                                        "description": "When sent, replaces all permissions.",
+                                        "type": "array",
+                                        "items": {
+                                            "$ref": "#/components/schemas/StaffPermissionSlug"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/FacilityStaff"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Facility staff"
+                ],
+                "summary": "Delete (owner)",
+                "description": "The facility-staff role is removed once they are not staff anywhere.",
+                "operationId": "66b306f5a73e87ce587a106a960e81df",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/StaffId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/facilities/{facility}/operating-hours/{operating_hour}": {
+            "get": {
+                "tags": [
+                    "Operating hours"
+                ],
+                "summary": "Get one day",
+                "operationId": "ceeb33bfd0772f606878504c757ad974",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/OperatingHourId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/OperatingHour"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Operating hours"
+                ],
+                "summary": "Change one day (owner, or staff with manage-schedules)",
+                "description": "Send null times to close the day.",
+                "operationId": "f3ee9b3915c0fa937ec0980ed3a316ec",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/OperatingHourId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "open_time": {
+                                        "type": "string",
+                                        "example": "08:00",
+                                        "nullable": true
+                                    },
+                                    "close_time": {
+                                        "type": "string",
+                                        "example": "22:00",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/OperatingHour"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Operating hours"
+                ],
+                "summary": "Delete one day (owner, or staff with manage-schedules)",
+                "description": "A day without a row counts as closed.",
+                "operationId": "fa33243e9727040253ce05003a8822fc",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/OperatingHourId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/courts/{court}/schedule-rules/{schedule_rule}": {
+            "get": {
+                "tags": [
+                    "Court schedule rules"
+                ],
+                "summary": "Get one rule",
+                "operationId": "496a6dd893c9b208b8deb834643b4473",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/ScheduleRuleId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/CourtScheduleRule"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Court schedule rules"
+                ],
+                "summary": "Update one rule (owner, or staff with manage-schedules)",
+                "operationId": "b426387fea2f27172ee79e9b9eeef003",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/ScheduleRuleId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "day_of_week",
+                                    "start_time",
+                                    "end_time"
+                                ],
+                                "properties": {
+                                    "day_of_week": {
+                                        "description": "One rule per day per court.",
+                                        "type": "integer",
+                                        "example": 1,
+                                        "maximum": 7,
+                                        "minimum": 1
+                                    },
+                                    "start_time": {
+                                        "type": "string",
+                                        "example": "08:00"
+                                    },
+                                    "end_time": {
+                                        "type": "string",
+                                        "example": "20:00"
+                                    },
+                                    "effective_from": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "nullable": true
+                                    },
+                                    "effective_until": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "nullable": true
+                                    },
+                                    "is_active": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/CourtScheduleRule"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Court schedule rules"
+                ],
+                "summary": "Delete one rule (owner, or staff with manage-schedules)",
+                "operationId": "93019931a84662d3800481ab7d1ff399",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/ScheduleRuleId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
         "/sports": {
             "get": {
                 "tags": [
@@ -1846,6 +3664,19 @@
                     "slug": {
                         "type": "string",
                         "example": "parking"
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "icon": {
+                        "type": "string",
+                        "example": "car",
+                        "nullable": true
+                    },
+                    "is_active": {
+                        "type": "boolean",
+                        "example": true
                     }
                 },
                 "type": "object"
@@ -1858,6 +3689,132 @@
                     "token": {
                         "type": "string",
                         "example": "1|abcdef..."
+                    }
+                },
+                "type": "object"
+            },
+            "CancellationPolicyRule": {
+                "description": "Cancel at least hours_before_booking hours before the start to get refund_percentage back. The rule with the largest threshold still met applies; none met = no refund.",
+                "required": [
+                    "hours_before_booking",
+                    "refund_percentage"
+                ],
+                "properties": {
+                    "hours_before_booking": {
+                        "type": "integer",
+                        "example": 24,
+                        "maximum": 8760,
+                        "minimum": 0
+                    },
+                    "refund_percentage": {
+                        "type": "number",
+                        "example": 100,
+                        "maximum": 100,
+                        "minimum": 0
+                    }
+                },
+                "type": "object"
+            },
+            "CancellationPolicy": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "facility_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Standard"
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "is_default": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "is_active": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "rules": {
+                        "description": "Largest hours_before_booking first.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CancellationPolicyRule"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "CourtBlockInput": {
+                "required": [
+                    "start_at",
+                    "end_at"
+                ],
+                "properties": {
+                    "start_at": {
+                        "description": "Facility-local \"YYYY-MM-DD HH:MM\".",
+                        "type": "string",
+                        "example": "2027-01-05 08:00"
+                    },
+                    "end_at": {
+                        "description": "After start_at, and in the future.",
+                        "type": "string",
+                        "example": "2027-01-05 12:00"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 255
+                    },
+                    "notes": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "CourtBlock": {
+                "description": "A time the court cannot be booked. Times are facility-local (Asia/Manila), \"YYYY-MM-DD HH:MM\", no offset.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "court_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "start_at": {
+                        "type": "string",
+                        "example": "2027-01-05 08:00"
+                    },
+                    "end_at": {
+                        "type": "string",
+                        "example": "2027-01-05 12:00"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "example": "Resurfacing",
+                        "nullable": true
+                    },
+                    "notes": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "created_by": {
+                        "type": "integer",
+                        "example": 2,
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
                     }
                 },
                 "type": "object"
@@ -1886,6 +3843,115 @@
                     },
                     "description": {
                         "type": "string",
+                        "nullable": true
+                    },
+                    "is_active": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                },
+                "type": "object"
+            },
+            "CourtPricingRuleInput": {
+                "required": [
+                    "name",
+                    "price"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "example": "Weekday evening peak",
+                        "maxLength": 255
+                    },
+                    "day_of_week": {
+                        "type": "integer",
+                        "example": 1,
+                        "nullable": true,
+                        "maximum": 7,
+                        "minimum": 1
+                    },
+                    "start_time": {
+                        "type": "string",
+                        "example": "18:00",
+                        "nullable": true
+                    },
+                    "end_time": {
+                        "type": "string",
+                        "example": "22:00",
+                        "nullable": true
+                    },
+                    "price": {
+                        "description": "Up to 2 decimals.",
+                        "type": "number",
+                        "example": 450,
+                        "minimum": 0
+                    },
+                    "effective_from": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "effective_until": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "is_active": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                },
+                "type": "object"
+            },
+            "CourtPricingRule": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "court_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Weekday evening peak"
+                    },
+                    "day_of_week": {
+                        "description": "Null = every day.",
+                        "type": "integer",
+                        "nullable": true,
+                        "maximum": 7,
+                        "minimum": 1
+                    },
+                    "start_time": {
+                        "description": "Null (with end_time) = all day.",
+                        "type": "string",
+                        "example": "18:00",
+                        "nullable": true
+                    },
+                    "end_time": {
+                        "type": "string",
+                        "example": "22:00",
+                        "nullable": true
+                    },
+                    "price": {
+                        "description": "Per hour, as a string to avoid float rounding.",
+                        "type": "string",
+                        "example": "450.00"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "example": "PHP"
+                    },
+                    "effective_from": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "effective_until": {
+                        "type": "string",
+                        "format": "date",
                         "nullable": true
                     },
                     "is_active": {
@@ -2179,6 +4245,57 @@
                 },
                 "type": "object"
             },
+            "FacilityStaff": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "facility_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "user": {
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "email": {
+                                "type": "string"
+                            },
+                            "phone": {
+                                "type": "string",
+                                "nullable": true
+                            }
+                        },
+                        "type": "object"
+                    },
+                    "position": {
+                        "type": "string",
+                        "example": "Front desk",
+                        "nullable": true
+                    },
+                    "is_active": {
+                        "description": "Inactive staff keep their permissions on record but cannot use them.",
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "permissions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StaffPermissionSlug"
+                        }
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
             "Message": {
                 "properties": {
                     "message": {
@@ -2242,6 +4359,15 @@
                     }
                 },
                 "type": "object"
+            },
+            "StaffPermissionSlug": {
+                "description": "manage-courts: courts. manage-schedules: operating hours, schedule rules, court blocks. manage-pricing: pricing rules, cancellation policies.",
+                "type": "string",
+                "enum": [
+                    "manage-courts",
+                    "manage-schedules",
+                    "manage-pricing"
+                ]
             },
             "User": {
                 "properties": {
@@ -2361,6 +4487,32 @@
             }
         },
         "parameters": {
+            "AmenityId": {
+                "name": "amenity",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "integer"
+                }
+            },
+            "BlockId": {
+                "name": "block",
+                "in": "path",
+                "description": "Must belong to the court in the path, or the response is 404.",
+                "required": true,
+                "schema": {
+                    "type": "integer"
+                }
+            },
+            "CancellationPolicyId": {
+                "name": "cancellation_policy",
+                "in": "path",
+                "description": "Must belong to the facility in the path, or the response is 404.",
+                "required": true,
+                "schema": {
+                    "type": "integer"
+                }
+            },
             "CourtId": {
                 "name": "court",
                 "in": "path",
@@ -2385,6 +4537,42 @@
                 "schema": {
                     "type": "integer"
                 }
+            },
+            "OperatingHourId": {
+                "name": "operating_hour",
+                "in": "path",
+                "description": "Must belong to the facility in the path, or the response is 404.",
+                "required": true,
+                "schema": {
+                    "type": "integer"
+                }
+            },
+            "PricingRuleId": {
+                "name": "pricing_rule",
+                "in": "path",
+                "description": "Must belong to the court in the path, or the response is 404.",
+                "required": true,
+                "schema": {
+                    "type": "integer"
+                }
+            },
+            "ScheduleRuleId": {
+                "name": "schedule_rule",
+                "in": "path",
+                "description": "Must belong to the court in the path, or the response is 404.",
+                "required": true,
+                "schema": {
+                    "type": "integer"
+                }
+            },
+            "StaffId": {
+                "name": "staff",
+                "in": "path",
+                "description": "A staff membership id (not a user id). Must belong to the facility in the path, or the response is 404.",
+                "required": true,
+                "schema": {
+                    "type": "integer"
+                }
             }
         },
         "securitySchemes": {
@@ -2403,8 +4591,24 @@
     ],
     "tags": [
         {
+            "name": "Amenities",
+            "description": "Amenities"
+        },
+        {
             "name": "Authentication",
             "description": "Authentication"
+        },
+        {
+            "name": "Cancellation policies",
+            "description": "Cancellation policies"
+        },
+        {
+            "name": "Court blocks",
+            "description": "Court blocks"
+        },
+        {
+            "name": "Court pricing rules",
+            "description": "Court pricing rules"
         },
         {
             "name": "Courts",
@@ -2425,6 +4629,10 @@
         {
             "name": "Facility images",
             "description": "Facility images"
+        },
+        {
+            "name": "Facility staff",
+            "description": "Facility staff"
         },
         {
             "name": "Sports",

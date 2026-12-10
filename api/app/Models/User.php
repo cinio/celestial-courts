@@ -68,6 +68,16 @@ class User extends Authenticatable
         $this->unsetRelation('roles');
     }
 
+    public function removeRole(UserRole $role): void
+    {
+        $model = Role::where('slug', $role->value)->first();
+
+        if ($model) {
+            $this->roles()->detach($model->id);
+            $this->unsetRelation('roles');
+        }
+    }
+
     public function ownedFacilities(): HasMany
     {
         return $this->hasMany(Facility::class, 'owner_id');

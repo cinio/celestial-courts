@@ -26,7 +26,8 @@ class CourtService
             'facility_id' => $facility->id,
         ]);
 
-        return $court->load('sport');
+        // refresh() picks up column defaults (is_active) the insert didn't set.
+        return $court->refresh()->load('sport');
     }
 
     public function update(Court $court, array $data): Court

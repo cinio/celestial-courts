@@ -2,7 +2,9 @@
 
 namespace Tests;
 
+use App\Enums\StaffPermission;
 use App\Models\Facility;
+use App\Models\FacilityStaff;
 use App\Models\User;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Laravel\Sanctum\Sanctum;
@@ -22,6 +24,19 @@ abstract class TestCase extends BaseTestCase
     protected function actingAsCustomer(): User
     {
         return $this->actingAsUser(User::factory()->customer()->create());
+    }
+
+    /**
+     * Sign in as a staff member of $facility with the given permissions.
+     */
+    protected function actingAsStaffAt(Facility $facility, StaffPermission ...$permissions): User
+    {
+        $staff = FacilityStaff::factory()
+            ->for($facility)
+            ->withPermissions(...$permissions)
+            ->create();
+
+        return $this->actingAsUser($staff->user);
     }
 
     protected function actingAsUser(User $user): User

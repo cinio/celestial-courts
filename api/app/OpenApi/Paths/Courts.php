@@ -24,7 +24,7 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Post(
     path: '/facilities/{facility}/courts',
-    summary: 'Add a court (owner)',
+    summary: 'Add a court (owner, or staff with manage-courts)',
     tags: ['Courts'],
     parameters: [new OA\Parameter(ref: '#/components/parameters/FacilityId')],
     requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/CourtInput')),
@@ -63,7 +63,7 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Put(
     path: '/courts/{court}',
-    summary: 'Update a court (owner)',
+    summary: 'Update a court (owner, or staff with manage-courts)',
     description: 'A court cannot be moved to another facility.',
     tags: ['Courts'],
     parameters: [new OA\Parameter(ref: '#/components/parameters/CourtId')],
@@ -85,7 +85,7 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Delete(
     path: '/courts/{court}',
-    summary: 'Delete a court (owner)',
+    summary: 'Delete a court (owner, or staff with manage-courts)',
     tags: ['Courts'],
     parameters: [new OA\Parameter(ref: '#/components/parameters/CourtId')],
     responses: [
@@ -115,7 +115,7 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Post(
     path: '/courts/{court}/schedule-rules',
-    summary: 'Save schedule rules (owner)',
+    summary: 'Save schedule rules (owner, or staff with manage-schedules)',
     description: 'Creates or replaces the rule for each day sent; other days are left alone. Times use HH:MM.',
     tags: ['Court schedule rules'],
     parameters: [new OA\Parameter(ref: '#/components/parameters/CourtId')],

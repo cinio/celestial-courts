@@ -5,12 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class AmenityFacility extends Pivot
 {
     use HasFactory;
-    use SoftDeletes;
 
     protected $table = 'amenity_facility';
 
@@ -22,7 +20,6 @@ class AmenityFacility extends Pivot
     protected $casts = [
         'amenity_id' => 'integer',
         'facility_id' => 'integer',
-        'deleted_at' => 'datetime',
     ];
 
     public function amenity(): BelongsTo
