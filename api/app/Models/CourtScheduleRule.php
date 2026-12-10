@@ -17,13 +17,15 @@ class CourtScheduleRule extends Model
         'day_of_week',
         'start_time',
         'end_time',
-        'slot_duration_minutes',
+        'effective_from',
+        'effective_until',
         'is_active',
     ];
 
     protected $casts = [
         'day_of_week' => 'integer',
-        'slot_duration_minutes' => 'integer',
+        'effective_from' => 'date',
+        'effective_until' => 'date',
         'is_active' => 'boolean',
         'deleted_at' => 'datetime',
     ];

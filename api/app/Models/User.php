@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -32,12 +33,44 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
+        'is_active' => 'boolean',
         'deleted_at' => 'datetime',
     ];
 
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class);
+    }
+
+    /**
+     * True when the user has at least one of the given roles.
+     */
+    public function hasRole(UserRole|string ...$roles): bool
+    {
+        $slugs = array_map(
+            fn (UserRole|string $role) => $role instanceof UserRole ? $role->value : $role,
+            $roles,
+        );
+
+        return $this->roles->whereIn('slug', $slugs)->isNotEmpty();
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->hasRole(UserRole::Admin);
+    }
+
+    public function assignRole(UserRole $role): void
+    {
+        $model = Role::where('slug', $role->value)->firstOrFail();
+
+        $this->roles()->syncWithoutDetaching([$model->id]);
+        $this->unsetRelation('roles');
+    }
+
+    public function ownedFacilities(): HasMany
+    {
+        return $this->hasMany(Facility::class, 'owner_id');
     }
 
     public function bookings(): HasMany

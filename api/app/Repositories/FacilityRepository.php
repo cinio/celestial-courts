@@ -9,6 +9,6 @@ class FacilityRepository extends BaseRepository implements FacilityRepositoryInt
 {
     public function __construct(Facility $model)
     {
-        return parent::__construct($model);
+        parent::__construct($model);
     }
 }

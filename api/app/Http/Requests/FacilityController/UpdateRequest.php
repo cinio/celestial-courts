@@ -7,30 +7,16 @@ use Illuminate\Foundation\Http\FormRequest;
 class UpdateRequest extends FormRequest
 {
     /**
-     * Determine if the user is authorized to make this request.
+     * Ownership is checked here so a non-owner gets 403 before any validation.
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()->can('update', $this->route('facility'));
     }
 
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'id' => $this->route('facility'),
-        ]);
-    }
-
-
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-            'id' => 'required|exists:facilities,id',
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'address' => 'required|string|max:255',
@@ -41,6 +27,7 @@ class UpdateRequest extends FormRequest
             'longitude' => 'nullable|numeric|between:-180,180',
             'phone' => 'nullable|string|max:20',
             'email' => 'nullable|email|max:255',
+            'is_active' => 'sometimes|boolean',
         ];
     }
 }

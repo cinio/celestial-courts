@@ -6,140 +6,63 @@ use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FacilityController\StoreRequest;
 use App\Http\Requests\FacilityController\UpdateRequest;
+use App\Http\Resources\FacilityResource;
+use App\Models\Facility;
 use App\Services\FacilityService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class FacilityController extends Controller
 {
-    protected FacilityService $facilityService;
-
-    public function __construct(FacilityService $facilityService)
-    {
-        $this->facilityService = $facilityService;
+    public function __construct(
+        protected FacilityService $facilityService,
+    ) {
     }
 
     /**
-     * Display a listing of the resource.
+     * ?mine=1 lists only the facilities the current user owns.
      */
-    public function index()
+    public function index(Request $request): JsonResponse
     {
-        try {
-            // Call the service to get all facilities
-            $facilities = $this->facilityService->getAll();
+        $ownerId = $request->boolean('mine') ? $request->user()->id : null;
 
-            return ApiResponse::success(
-                'Facilities retrieved successfully.',
-                $facilities,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to retrieve facilities.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success(
+            'Facilities retrieved successfully.',
+            FacilityResource::collection($this->facilityService->getAll($ownerId)),
+        );
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Only facility owners (and admins) reach this: see the route middleware.
      */
-    public function store(StoreRequest $request)
+    public function store(StoreRequest $request): JsonResponse
     {
-        try {
-            // Call the service to create a new facility
-            $facility = $this->facilityService->create(
-                $request->only([
-                    'name',
-                    'description',
-                    'address',
-                    'city',
-                    'province',
-                    'postal_code',
-                    'latitude',
-                    'longitude',
-                    'phone',
-                    'email',
-                ]),
-            );
+        $facility = $this->facilityService->create($request->user(), $request->validated());
 
-            return ApiResponse::success(
-                'Facility created successfully.',
-                $facility,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to create facility.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success('Facility created successfully.', new FacilityResource($facility), 201);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(Facility $facility): JsonResponse
     {
-        try {
-            // Call the service to get the facility by ID
-            $facility = $this->facilityService->getById((int) $id);
-
-            return ApiResponse::success(
-                'Facility retrieved successfully.',
-                $facility,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to retrieve facility.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success(
+            'Facility retrieved successfully.',
+            new FacilityResource($this->facilityService->loadDetails($facility)),
+        );
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateRequest $request, int $id)
+    public function update(UpdateRequest $request, Facility $facility): JsonResponse
     {
-        try {
-            $facility = $this->facilityService->update($id, $request->only([
-                'name',
-                'description',
-                'address',
-                'city',
-                'province',
-                'postal_code',
-                'latitude',
-                'longitude',
-                'phone',
-                'email',
-            ]));
+        $facility = $this->facilityService->update($facility, $request->validated());
 
-            return ApiResponse::success(
-                'Facility updated successfully.',
-                $facility,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to update facility.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success('Facility updated successfully.', new FacilityResource($facility));
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(Facility $facility): JsonResponse
     {
-        try {
-            $this->facilityService->delete((int) $id);
+        $this->authorize('delete', $facility);
 
-            return ApiResponse::success(
-                'Facility deleted successfully.',
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to delete facility.',
-                $e->getMessage(),
-            );
-        }
+        $this->facilityService->delete($facility);
+
+        return ApiResponse::success('Facility deleted successfully.');
     }
 }

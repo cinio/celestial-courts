@@ -3,47 +3,64 @@
 namespace App\Services;
 
 use App\Contracts\Repositories\FacilityRepositoryInterface;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
+use App\Models\Facility;
+use App\Models\User;
+use App\Support\Slug;
+use Illuminate\Support\Collection;
 
 class FacilityService
 {
-    protected FacilityRepositoryInterface $facilityRepository;
-
-    public function __construct(FacilityRepositoryInterface $facilityRepository)
-    {
-        $this->facilityRepository = $facilityRepository;
+    public function __construct(
+        protected FacilityRepositoryInterface $facilityRepository,
+    ) {
     }
 
-    public function getAll()
+    /**
+     * All facilities, or only those owned by $ownerId.
+     */
+    public function getAll(?int $ownerId = null): Collection
     {
-        return $this->facilityRepository->getModel()->all();
+        return $this->facilityRepository->query()
+            ->when($ownerId, fn ($query) => $query->where('owner_id', $ownerId))
+            ->orderBy('name')
+            ->get();
     }
 
-    public function getById(int $id)
+    /**
+     * Load what the facility detail response shows.
+     */
+    public function loadDetails(Facility $facility): Facility
     {
-        return $this->facilityRepository->getModel()->findOrFail($id);
+        return $facility->load(['images', 'courts.sport', 'operatingHours', 'amenities']);
     }
 
-    public function create(array $data)
+    public function create(User $owner, array $data): Facility
     {
-        $data['owner_id'] = Auth::id();
-        $data['slug'] = strtolower(str_replace(' ', '-', $data['name']));
-        return $this->facilityRepository->getModel()->create($data);
+        return $this->facilityRepository->create([
+            ...$data,
+            'owner_id' => $owner->id,
+            'slug' => $this->uniqueSlug($data['name']),
+        ]);
     }
 
-    public function update(int $id, array $data)
+    public function update(Facility $facility, array $data): Facility
     {
-        $facility = $this->facilityRepository->getModel()->findOrFail($id);
-        $data['slug'] = Str::slug($data['name']);
-        $facility->update($data);
-        return $facility;
+        if (isset($data['name']) && $data['name'] !== $facility->name) {
+            $data['slug'] = $this->uniqueSlug($data['name'], $facility->id);
+        }
+
+        $this->facilityRepository->update($facility, $data);
+
+        return $facility->refresh();
     }
 
-    public function delete(int $id)
+    public function delete(Facility $facility): void
     {
-        $facility = $this->facilityRepository->getModel()->findOrFail($id);
-        $facility->delete();
-        return true;
+        $this->facilityRepository->delete($facility);
+    }
+
+    private function uniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        return Slug::unique(Facility::withTrashed(), $name, $ignoreId);
     }
 }

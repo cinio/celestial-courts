@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\UserRole;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -31,6 +33,41 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /**
+     * Give the user a role, creating the role row if needed.
+     */
+    public function withRole(UserRole $role): static
+    {
+        return $this->afterCreating(function (User $user) use ($role) {
+            $model = Role::firstOrCreate(
+                ['slug' => $role->value],
+                ['name' => $role->label(), 'description' => $role->description()],
+            );
+
+            $user->roles()->syncWithoutDetaching([$model->id]);
+        });
+    }
+
+    public function admin(): static
+    {
+        return $this->withRole(UserRole::Admin);
+    }
+
+    public function facilityOwner(): static
+    {
+        return $this->withRole(UserRole::FacilityOwner);
+    }
+
+    public function customer(): static
+    {
+        return $this->withRole(UserRole::Customer);
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => ['is_active' => false]);
     }
 
     /**

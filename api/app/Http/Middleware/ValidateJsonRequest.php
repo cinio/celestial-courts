@@ -28,7 +28,7 @@ class ValidateJsonRequest
                 if (json_last_error() !== JSON_ERROR_NONE) {
                     return ApiResponse::error(
                         'Invalid JSON request body.',
-                        json_last_error_msg(),
+                        ['body' => [json_last_error_msg()]],
                         400,
                     );
                 }

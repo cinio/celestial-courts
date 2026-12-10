@@ -5,45 +5,36 @@ namespace App\Http\Controllers\Facility;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Facility\FacilityOperatingHour\StoreRequest;
-use App\Services\FacilityOperatingHourServiceService;
+use App\Http\Resources\FacilityOperatingHourResource;
+use App\Models\Facility;
+use App\Services\FacilityOperatingHourService;
+use Illuminate\Http\JsonResponse;
 
 class FacilityOperatingHoursController extends Controller
 {
-    protected FacilityOperatingHourServiceService $facilityOperatingHourService;
-
-    public function __construct(FacilityOperatingHourServiceService $facilityOperatingHourService)
-    {
-        $this->facilityOperatingHourService = $facilityOperatingHourService;
+    public function __construct(
+        protected FacilityOperatingHourService $facilityOperatingHourService,
+    ) {
     }
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(string $facilityId)
+
+    public function index(Facility $facility): JsonResponse
     {
-        $operatingHours = $this->facilityOperatingHourService->getOperatingHoursByFacilityId($facilityId);
         return ApiResponse::success(
             'Operating hours retrieved successfully.',
-            $operatingHours,
+            FacilityOperatingHourResource::collection($this->facilityOperatingHourService->getByFacility($facility)),
         );
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Saves all seven days at once.
      */
-    public function store(StoreRequest $request, string $facilityId)
+    public function store(StoreRequest $request, Facility $facility): JsonResponse
     {
-        try {
-            $data = $request->all();
-            $operatingHours = $this->facilityOperatingHourService->create($facilityId, $data);
-            return ApiResponse::success(
-                'Facility created successfully.',
-                $operatingHours,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to create facility.',
-                $e->getMessage(),
-            );
-        }
+        $hours = $this->facilityOperatingHourService->upsertWeek($facility, $request->validated());
+
+        return ApiResponse::success(
+            'Operating hours saved successfully.',
+            FacilityOperatingHourResource::collection($hours),
+        );
     }
 }

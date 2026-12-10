@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\AuthController;
 
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -30,7 +30,7 @@ class RegisterRequest extends FormRequest
             'phone' => [
                 'nullable',
                 'string',
-                'max:30',
+                'max:20',
             ],
 
             'password' => [

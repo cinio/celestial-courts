@@ -7,31 +7,18 @@ use Illuminate\Foundation\Http\FormRequest;
 class StoreRequest extends FormRequest
 {
     /**
-     * Determine if the user is authorized to make this request.
+     * Ownership is checked here so a non-owner gets 403 before any validation.
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()->can('update', $this->route('facility'));
     }
 
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'id' => $this->route('facility'),
-        ]);
-    }
-
-
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-            // 'id' => 'required|exists:facilities,id',
-            'image' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+            // No SVG: it can carry scripts and is served from the public disk.
+            'image' => 'required|image|mimes:jpeg,jpg,png,webp|max:5120',
             'alt_text' => 'nullable|string|max:255',
         ];
     }

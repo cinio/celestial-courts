@@ -9,11 +9,11 @@ class FacilityOperatingHourRepository extends BaseRepository implements Facility
 {
     public function __construct(FacilityOperatingHour $model)
     {
-        return parent::__construct($model);
+        parent::__construct($model);
     }
 
     public function getOperatingHoursByFacilityId(int $facilityId)
     {
-        return $this->model->where('facility_id', $facilityId)->get();
+        return $this->query()->where('facility_id', $facilityId)->orderBy('day_of_week')->get();
     }
 }

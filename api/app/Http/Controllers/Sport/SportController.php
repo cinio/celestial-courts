@@ -6,117 +6,52 @@ use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SportController\StoreRequest;
 use App\Http\Requests\SportController\UpdateRequest;
+use App\Http\Resources\SportResource;
+use App\Models\Sport;
 use App\Services\SportService;
+use Illuminate\Http\JsonResponse;
 
+/**
+ * Anyone signed in can read sports; only admins can change them (route middleware).
+ */
 class SportController extends Controller
 {
-    protected SportService $sportService;
-
-    public function __construct(SportService $sportService)
-    {
-        $this->sportService = $sportService;
-    }
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        try {
-            // Call the service to get all sports
-            $sports = $this->sportService->getAll();
-
-            return ApiResponse::success(
-                'Sports retrieved successfully.',
-                $sports,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to retrieve sports.',
-                $e->getMessage(),
-            );
-        }
+    public function __construct(
+        protected SportService $sportService,
+    ) {
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(StoreRequest $request)
+    public function index(): JsonResponse
     {
-        try {
-            // Call the service to create a new sport
-            $sport = $this->sportService->create($request->only(['name', 'description']));
-
-            return ApiResponse::success(
-                'Sport created successfully.',
-                $sport,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to create sport.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success(
+            'Sports retrieved successfully.',
+            SportResource::collection($this->sportService->getAll()),
+        );
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function store(StoreRequest $request): JsonResponse
     {
-        try {
-            // Call the service to get the sport by ID
-            $sport = $this->sportService->getById((int) $id);
+        $sport = $this->sportService->create($request->validated());
 
-            return ApiResponse::success(
-                'Sport retrieved successfully.',
-                $sport,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to retrieve sport.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success('Sport created successfully.', new SportResource($sport), 201);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateRequest $request, int $id)
+    public function show(Sport $sport): JsonResponse
     {
-        try {
-            // Call the service to update the sport
-            $sport = $this->sportService->update($id, $request->only(['name', 'description']));
-
-            return ApiResponse::success(
-                'Sport updated successfully.',
-                $sport,
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to update sport.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success('Sport retrieved successfully.', new SportResource($sport));
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function update(UpdateRequest $request, Sport $sport): JsonResponse
     {
-        try {
-            // Call the service to delete the sport
-            $this->sportService->delete((int) $id);
+        $sport = $this->sportService->update($sport, $request->validated());
 
-            return ApiResponse::success(
-                'Sport deleted successfully.',
-            );
-        } catch (\Exception $e) {
-            return ApiResponse::error(
-                'Failed to delete sport.',
-                $e->getMessage(),
-            );
-        }
+        return ApiResponse::success('Sport updated successfully.', new SportResource($sport));
+    }
+
+    public function destroy(Sport $sport): JsonResponse
+    {
+        $this->sportService->delete($sport);
+
+        return ApiResponse::success('Sport deleted successfully.');
     }
 }

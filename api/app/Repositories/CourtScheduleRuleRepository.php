@@ -9,11 +9,11 @@ class CourtScheduleRuleRepository extends BaseRepository implements CourtSchedul
 {
     public function __construct(CourtScheduleRule $model)
     {
-        return parent::__construct($model);
+        parent::__construct($model);
     }
 
     public function getByCourtId(int $courtId)
     {
-        return $this->model->where('court_id', $courtId)->get();
+        return $this->query()->where('court_id', $courtId)->orderBy('day_of_week')->get();
     }
 }

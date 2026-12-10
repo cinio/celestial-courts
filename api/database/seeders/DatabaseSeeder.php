@@ -2,133 +2,98 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserRole;
 use App\Models\Amenity;
+use App\Models\Court;
 use App\Models\Facility;
-use App\Models\Role;
 use App\Models\Sport;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Roles
-        $adminRole = Role::create([
-            'name' => 'Administrator',
-            'slug' => 'admin',
-            'description' => 'System administrator',
-        ]);
+        $this->call(RoleSeeder::class);
 
-        $facilityOwnerRole = Role::create([
-            'name' => 'Facility Owner',
-            'slug' => 'facility-owner',
-            'description' => 'Facility owner',
-        ]);
-
-        $facilityStaffRole = Role::create([
-            'name' => 'Facility Staff',
-            'slug' => 'facility-staff',
-            'description' => 'Facility staff member',
-        ]);
-
-        $customerRole = Role::create([
-            'name' => 'Customer',
-            'slug' => 'customer',
-            'description' => 'Court booking customer',
-        ]);
-
-        // Users
-        $admin = User::factory()->create([
-            'name' => 'System Administrator',
-            'email' => 'admin@celestialcourts.test',
-            'password' => Hash::make('password'),
-        ]);
-
-        $owner = User::factory()->create([
-            'name' => 'Facility Owner',
-            'email' => 'owner@celestialcourts.test',
-            'password' => Hash::make('password'),
-        ]);
-
-        $staff = User::factory()->create([
-            'name' => 'Facility Staff',
-            'email' => 'staff@celestialcourts.test',
-            'password' => Hash::make('password'),
-        ]);
-
-        $customer = User::factory()->create([
-            'name' => 'Test Customer',
-            'email' => 'customer@celestialcourts.test',
-            'password' => Hash::make('password'),
-        ]);
-
-        // Assign roles
-        $admin->roles()->attach($adminRole);
-        $owner->roles()->attach($facilityOwnerRole);
-        $staff->roles()->attach($facilityStaffRole);
-        $customer->roles()->attach($customerRole);
+        // Demo users, one per role (password: "password")
+        $admin = $this->demoUser('System Administrator', 'admin@celestialcourts.test', UserRole::Admin);
+        $owner = $this->demoUser('Facility Owner', 'owner@celestialcourts.test', UserRole::FacilityOwner);
+        $this->demoUser('Facility Staff', 'staff@celestialcourts.test', UserRole::FacilityStaff);
+        $this->demoUser('Test Customer', 'customer@celestialcourts.test', UserRole::Customer);
 
         // Sports
-        $badminton = Sport::create([
+        $badminton = Sport::firstOrCreate(['slug' => 'badminton'], [
             'name' => 'Badminton',
-            'slug' => 'badminton',
             'description' => 'Indoor badminton courts',
             'is_active' => true,
         ]);
 
-        $pickleball = Sport::create([
+        $pickleball = Sport::firstOrCreate(['slug' => 'pickleball'], [
             'name' => 'Pickleball',
-            'slug' => 'pickleball',
             'description' => 'Pickleball courts',
             'is_active' => true,
         ]);
 
         // Amenities
-        $parking = Amenity::create([
+        $parking = Amenity::firstOrCreate(['slug' => 'parking'], [
             'name' => 'Parking',
-            'slug' => 'parking',
             'description' => 'On-site parking',
-            'icon' => null,
         ]);
 
-        $wifi = Amenity::create([
+        $wifi = Amenity::firstOrCreate(['slug' => 'wifi'], [
             'name' => 'WiFi',
-            'slug' => 'wifi',
             'description' => 'Free WiFi',
-            'icon' => null,
         ]);
 
-        $showers = Amenity::create([
+        $showers = Amenity::firstOrCreate(['slug' => 'showers'], [
             'name' => 'Showers',
-            'slug' => 'showers',
             'description' => 'Shower facilities available',
-            'icon' => null,
         ]);
 
-        // Facilities
-        $facility = Facility::factory()->create([
+        // Facilities owned by the demo owner
+        $sportsCenter = Facility::firstOrCreate(['slug' => 'celestial-sports-center'], Facility::factory()->raw([
+            'owner_id' => $owner->id,
             'name' => 'Celestial Sports Center',
+            'slug' => 'celestial-sports-center', // must win over the factory's random slug
             'email' => 'sports@celestialcourts.test',
-        ]);
+        ]));
+        $sportsCenter->amenities()->syncWithoutDetaching([$parking->id, $wifi->id, $showers->id]);
 
-        // Attach amenities
-        $facility->amenities()->attach([
-            $parking->id,
-            $wifi->id,
-            $showers->id,
-        ]);
-
-        // Create another facility
-        $facility2 = Facility::factory()->create([
+        $arena = Facility::firstOrCreate(['slug' => 'celestial-pickleball-arena'], Facility::factory()->raw([
+            'owner_id' => $owner->id,
             'name' => 'Celestial Pickleball Arena',
+            'slug' => 'celestial-pickleball-arena', // must win over the factory's random slug
             'email' => 'pickleball@celestialcourts.test',
+        ]));
+        $arena->amenities()->syncWithoutDetaching([$parking->id, $wifi->id]);
+
+        // Courts
+        foreach ([1, 2, 3] as $number) {
+            Court::firstOrCreate(
+                ['facility_id' => $sportsCenter->id, 'sport_id' => $badminton->id, 'name' => "Badminton Court {$number}"],
+                ['court_number' => $number, 'is_active' => true],
+            );
+        }
+
+        foreach ([1, 2] as $number) {
+            Court::firstOrCreate(
+                ['facility_id' => $arena->id, 'sport_id' => $pickleball->id, 'name' => "Pickleball Court {$number}"],
+                ['court_number' => $number, 'is_active' => true],
+            );
+        }
+    }
+
+    private function demoUser(string $name, string $email, UserRole $role): User
+    {
+        $user = User::firstOrCreate(['email' => $email], [
+            'name' => $name,
+            'password' => 'password',
+            'email_verified_at' => now(),
         ]);
 
-        $facility2->amenities()->attach([
-            $parking->id,
-            $wifi->id,
-        ]);
+        $user->assignRole($role);
+
+        return $user;
     }
 }

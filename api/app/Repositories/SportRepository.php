@@ -9,6 +9,6 @@ class SportRepository extends BaseRepository implements SportRepositoryInterface
 {
     public function __construct(Sport $model)
     {
-        return parent::__construct($model);
+        parent::__construct($model);
     }
 }

@@ -2,38 +2,29 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserRole;
 use App\Models\Role;
 use Illuminate\Database\Seeder;
 
+/**
+ * The single source of roles. Safe to run more than once.
+ */
 class RoleSeeder extends Seeder
 {
     public function run(): void
     {
-        $roles = [
-            [
-                'name' => 'Customer',
-                'slug' => 'customer',
-                'description' => 'Can search and book courts.',
-            ],
-            [
-                'name' => 'Facility Owner',
-                'slug' => 'facility_owner',
-                'description' => 'Can manage facilities, courts, pricing, staff and earnings.',
-            ],
-            [
-                'name' => 'Staff',
-                'slug' => 'staff',
-                'description' => 'Can manage facility operations based on assigned permissions.',
-            ],
-            [
-                'name' => 'Platform Admin',
-                'slug' => 'platform_admin',
-                'description' => 'Can manage the entire Celestial Courts platform.',
-            ],
-        ];
+        foreach (UserRole::cases() as $role) {
+            $model = Role::withTrashed()->updateOrCreate(
+                ['slug' => $role->value],
+                [
+                    'name' => $role->label(),
+                    'description' => $role->description(),
+                ],
+            );
 
-        foreach ($roles as $role) {
-            Role::create($role);
+            if ($model->trashed()) {
+                $model->restore();
+            }
         }
     }
 }

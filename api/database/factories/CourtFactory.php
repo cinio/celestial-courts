@@ -13,10 +13,13 @@ class CourtFactory extends Factory
 {
     public function definition(): array
     {
+        $number = fake()->unique()->numberBetween(1, 999);
+
         return [
             'facility_id' => Facility::factory(),
             'sport_id' => Sport::factory(),
-            'name' => 'Court ' . fake()->numberBetween(1, 20),
+            'name' => "Court {$number}",
+            'court_number' => $number,
             'description' => fake()->sentence(),
             'is_active' => true,
         ];

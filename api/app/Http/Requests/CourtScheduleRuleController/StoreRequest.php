@@ -4,32 +4,29 @@ namespace App\Http\Requests\CourtScheduleRuleController;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * POST /courts/{court}/schedule-rules: one rule per day of the week.
+ */
 class StoreRequest extends FormRequest
 {
     /**
-     * Determine if the user is authorized to make this request.
+     * Ownership is checked here so a non-owner gets 403 before any validation.
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()->can('update', $this->route('court'));
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-            'court_id' => ['required', 'integer', 'exists:courts,id',],
-            'schedules' => ['required', 'array', 'min:1',],
-            'schedules.*.day_of_week' => ['required', 'integer', 'between:1,7', 'distinct',],
-            'schedules.*.start_time' => ['required', 'date_format:H:i:s',],
-            'schedules.*.end_time' => ['required', 'date_format:H:i:s', 'after:schedules.*.start_time',],
-            'schedules.*.effective_from' => ['nullable', 'date_format:Y-m-d',],
-            'schedules.*.effective_until' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:schedules.*.effective_from',],
-            'schedules.*.is_active' => ['sometimes', 'boolean',],
+            'schedules' => ['required', 'array', 'min:1', 'max:7'],
+            'schedules.*.day_of_week' => ['required', 'integer', 'between:1,7', 'distinct'],
+            'schedules.*.start_time' => ['required', 'date_format:H:i'],
+            'schedules.*.end_time' => ['required', 'date_format:H:i', 'after:schedules.*.start_time'],
+            'schedules.*.effective_from' => ['nullable', 'date_format:Y-m-d'],
+            'schedules.*.effective_until' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:schedules.*.effective_from'],
+            'schedules.*.is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

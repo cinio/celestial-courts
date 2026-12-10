@@ -3,44 +3,48 @@
 namespace App\Services;
 
 use App\Contracts\Repositories\SportRepositoryInterface;
-use Illuminate\Support\Str;
+use App\Models\Sport;
+use App\Support\Slug;
+use Illuminate\Support\Collection;
 
 class SportService
 {
-    protected SportRepositoryInterface $sportRepository;
-
-    public function __construct(SportRepositoryInterface $sportRepository)
-    {
-        $this->sportRepository = $sportRepository;
+    public function __construct(
+        protected SportRepositoryInterface $sportRepository,
+    ) {
     }
 
-    public function getAll()
+    public function getAll(): Collection
     {
-        return $this->sportRepository->getModel()->all();
+        return $this->sportRepository->query()->orderBy('name')->get();
     }
 
-    public function getById(int $id)
+    public function create(array $data): Sport
     {
-        return $this->sportRepository->getModel()->findOrFail($id);
+        return $this->sportRepository->create([
+            ...$data,
+            'slug' => $this->uniqueSlug($data['name']),
+        ]);
     }
 
-    public function create(array $data)
+    public function update(Sport $sport, array $data): Sport
     {
-        $data['slug'] = $data['slug'] = Str::slug($data['name']);
-        return $this->sportRepository->getModel()->create($data);
+        if (isset($data['name']) && $data['name'] !== $sport->name) {
+            $data['slug'] = $this->uniqueSlug($data['name'], $sport->id);
+        }
+
+        $this->sportRepository->update($sport, $data);
+
+        return $sport->refresh();
     }
 
-    public function update(int $id, array $data)
+    public function delete(Sport $sport): void
     {
-        $sport = $this->sportRepository->getModel()->findOrFail($id);
-        $data['slug'] = $data['slug'] = Str::slug($data['name']);
-        $sport->update($data);
-        return $sport;
+        $this->sportRepository->delete($sport);
     }
 
-    public function delete(int $id)
+    private function uniqueSlug(string $name, ?int $ignoreId = null): string
     {
-        $sport = $this->sportRepository->getModel()->findOrFail($id);
-        return $sport->delete();
+        return Slug::unique(Sport::withTrashed(), $name, $ignoreId);
     }
 }
