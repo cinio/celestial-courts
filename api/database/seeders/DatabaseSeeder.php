@@ -9,6 +9,7 @@ use App\Models\CancellationPolicy;
 use App\Models\Court;
 use App\Models\CourtPricingRule;
 use App\Models\Facility;
+use App\Models\FacilityOperatingHour;
 use App\Models\FacilityStaff;
 use App\Models\Sport;
 use App\Models\User;
@@ -61,6 +62,9 @@ class DatabaseSeeder extends Seeder
             'name' => 'Celestial Sports Center',
             'slug' => 'celestial-sports-center', // must win over the factory's random slug
             'email' => 'sports@celestialcourts.test',
+            'city' => 'Makati',
+            'latitude' => 14.5547, // Makati CBD
+            'longitude' => 121.0244,
         ]));
         $sportsCenter->amenities()->syncWithoutDetaching([$parking->id, $wifi->id, $showers->id]);
 
@@ -69,8 +73,21 @@ class DatabaseSeeder extends Seeder
             'name' => 'Celestial Pickleball Arena',
             'slug' => 'celestial-pickleball-arena', // must win over the factory's random slug
             'email' => 'pickleball@celestialcourts.test',
+            'city' => 'Taguig',
+            'latitude' => 14.5509, // Bonifacio Global City
+            'longitude' => 121.0503,
         ]));
         $arena->amenities()->syncWithoutDetaching([$parking->id, $wifi->id]);
+
+        // Open every day 06:00-22:00, so courts have bookable slots
+        foreach ([$sportsCenter, $arena] as $facility) {
+            foreach (range(1, 7) as $day) {
+                FacilityOperatingHour::firstOrCreate(
+                    ['facility_id' => $facility->id, 'day_of_week' => $day],
+                    ['open_time' => '06:00', 'close_time' => '22:00', 'is_closed' => false],
+                );
+            }
+        }
 
         // Courts
         foreach ([1, 2, 3] as $number) {
@@ -117,12 +134,12 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // The demo staff member runs schedules at the sports center
+        // The demo staff member runs schedules and checks players in at the sports center
         $membership = FacilityStaff::firstOrCreate(
             ['facility_id' => $sportsCenter->id, 'user_id' => $staff->id],
             ['position' => 'Front desk', 'is_active' => true],
         );
-        $membership->syncPermissions([StaffPermission::ManageSchedules]);
+        $membership->syncPermissions([StaffPermission::ManageSchedules, StaffPermission::CheckIn]);
     }
 
     private function price(Court $court, string $name, ?int $day, ?string $start, ?string $end, string $price): void

@@ -16,7 +16,8 @@ class BookingCheckin extends Model
         'booking_id',
         'checked_in_at',
         'checked_in_by',
-        'status',
+        'method',
+        'device_id',
     ];
 
     protected $casts = [

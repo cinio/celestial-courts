@@ -843,6 +843,742 @@
                 }
             }
         },
+        "/courts/{court}/availability": {
+            "get": {
+                "tags": [
+                    "Availability"
+                ],
+                "summary": "A court's slots for one date",
+                "description": "Slots run from the facility's opening time (narrowed by the court's schedule rule for that weekday) in slot_minutes steps. A closed day returns no slots.",
+                "operationId": "0776436d6adc88e809c191712c94d5d9",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/CourtId"
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "description": "YYYY-MM-DD, today to 60 days ahead (facility-local)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The slots",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "date": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "court_id": {
+                                                    "type": "integer"
+                                                },
+                                                "slots": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/AvailabilitySlot"
+                                                    }
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/facilities/{facility}/availability": {
+            "get": {
+                "tags": [
+                    "Availability"
+                ],
+                "summary": "Every active court's slots for one date",
+                "operationId": "4bb666645a28d5ac56cad9a997adae71",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "description": "YYYY-MM-DD, today to 60 days ahead (facility-local)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "sport_id",
+                        "in": "query",
+                        "description": "Only courts of this sport",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Courts by court number, each with its slots",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "date": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "facility_id": {
+                                                    "type": "integer"
+                                                },
+                                                "courts": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "court_number": {
+                                                                "type": "integer",
+                                                                "nullable": true
+                                                            },
+                                                            "sport": {
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "type": "object",
+                                                                "nullable": true
+                                                            },
+                                                            "slots": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "$ref": "#/components/schemas/AvailabilitySlot"
+                                                                }
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/bookings": {
+            "get": {
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "List your bookings",
+                "description": "upcoming: pending (unexpired) and confirmed/checked-in not yet over, soonest first. past: completed, no-shows, and confirmed/checked-in already over, latest first. cancelled: cancelled and expired.",
+                "operationId": "b4ccbefef22c15deddd1b779df4f6497",
+                "parameters": [
+                    {
+                        "name": "scope",
+                        "in": "query",
+                        "description": "upcoming, past or cancelled; omit for all",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "upcoming",
+                                "past",
+                                "cancelled"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20,
+                            "maximum": 50
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Your bookings",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Booking"
+                                            }
+                                        },
+                                        "meta": {
+                                            "$ref": "#/components/schemas/PaginationMeta"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "Hold slots (customer)",
+                "description": "Creates a pending booking that holds the slots for hold_minutes (default 10). Confirm it before hold_expires_at, or it expires and the slots free up. At most 3 unconfirmed holds at a time. Prices and the cancellation rules are copied onto the booking.",
+                "operationId": "9dc4a58b865f5b5cf50e542a8a656463",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BookingInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Held",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Booking"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/bookings/{booking}": {
+            "get": {
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "Get a booking (its customer, or facility staff who can see bookings)",
+                "operationId": "e2b369b416e18b1c1aadf55a9e5dea22",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/BookingId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The booking",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Booking"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/bookings/{booking}/confirm": {
+            "post": {
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "Confirm a held booking (its customer)",
+                "description": "Pay at the venue for now. 422 when the hold has expired or the booking is not pending.",
+                "operationId": "3062e909e6922eea6ae5fbd931e20a43",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/BookingId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Confirmed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Booking"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/bookings/{booking}/cancel": {
+            "post": {
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "Cancel a booking (its customer, or owner/staff with manage-bookings)",
+                "description": "Pending or confirmed only. A customer cancels before the start and gets the refund_percentage of the rule with the largest hours_before_booking still met (pending holds: 100). A facility cancellation refunds 100.",
+                "operationId": "67fc37026d05782c68bac6a5f1bb05a6",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/BookingId"
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "reason": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 500
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Cancelled",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Booking"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/bookings/{booking}/check-in": {
+            "post": {
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "Check a player in (owner, or staff with manage-bookings or check-in)",
+                "description": "Confirmed bookings, from 30 minutes before the start until the end.",
+                "operationId": "736f9ec4c3ea38a9e3db15ae85a2c1ed",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/BookingId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Checked in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Booking"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/bookings/{booking}/no-show": {
+            "post": {
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "Mark a no-show (owner, or staff with manage-bookings or check-in)",
+                "description": "Confirmed bookings that have started. The slot stays taken.",
+                "operationId": "2e888f7a154cd03847faefb65f5baf9a",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/BookingId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Marked as a no-show",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Booking"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/facilities/{facility}/bookings": {
+            "get": {
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "List a facility's bookings (owner, or staff with manage-bookings or check-in)",
+                "description": "By start time. Without status, lapsed holds and expired bookings are left out.",
+                "operationId": "e4baefc9f878ed1735a2bd964872b68f",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "description": "YYYY-MM-DD (facility-local)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "confirmed",
+                                "checked_in",
+                                "completed",
+                                "cancelled",
+                                "no_show",
+                                "expired"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "court_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 50,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The bookings",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Booking"
+                                            }
+                                        },
+                                        "meta": {
+                                            "$ref": "#/components/schemas/PaginationMeta"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "Book for a customer or walk-in guest (owner, or staff with manage-bookings)",
+                "description": "Confirmed at once. Give customer_email for an existing account, or guest_name (and optionally guest_phone) for a walk-in.",
+                "operationId": "d29a85ab92aeb23f27cfee084268c561",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/FacilityId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/BookingInput"
+                                    },
+                                    {
+                                        "properties": {
+                                            "customer_email": {
+                                                "description": "An existing account; or send guest_name instead",
+                                                "type": "string",
+                                                "format": "email"
+                                            },
+                                            "guest_name": {
+                                                "type": "string",
+                                                "maxLength": 255
+                                            },
+                                            "guest_phone": {
+                                                "type": "string",
+                                                "nullable": true,
+                                                "maxLength": 20
+                                            }
+                                        },
+                                        "type": "object"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Booked",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Booking"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
         "/facilities/{facility}/cancellation-policies": {
             "get": {
                 "tags": [
@@ -2012,22 +2748,110 @@
                 "tags": [
                     "Facilities"
                 ],
-                "summary": "List facilities",
+                "summary": "Search facilities (or list your own with mine=1)",
+                "description": "Active facilities, paginated. With lat/lng: within radius_km, nearest first, with distance_km. With date: only facilities with at least one free slot that day (for sport_id, if given). With mine=1: every facility you own or work at as active staff, unpaginated (no meta) and including inactive ones.",
                 "operationId": "8254b32631b4c7fbec321b777c5a5838",
                 "parameters": [
                     {
                         "name": "mine",
                         "in": "query",
-                        "description": "Set to 1 to list only facilities you own or work at as active staff.",
+                        "description": "Set to 1 to list only facilities you own or work at. Other filters are ignored.",
                         "required": false,
                         "schema": {
                             "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Part of the name",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "city",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "Makati"
+                        }
+                    },
+                    {
+                        "name": "sport_id",
+                        "in": "query",
+                        "description": "Has an active court for this sport",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "lat",
+                        "in": "query",
+                        "description": "Required with lng",
+                        "required": false,
+                        "schema": {
+                            "type": "number",
+                            "example": 14.5547
+                        }
+                    },
+                    {
+                        "name": "lng",
+                        "in": "query",
+                        "description": "Required with lat",
+                        "required": false,
+                        "schema": {
+                            "type": "number",
+                            "example": 121.0244
+                        }
+                    },
+                    {
+                        "name": "radius_km",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "number",
+                            "default": 10,
+                            "maximum": 100,
+                            "minimum": 0.5
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "description": "YYYY-MM-DD, today to 60 days ahead",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20,
+                            "maximum": 50
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Facilities, by name",
+                        "description": "Facilities, by name (or by distance with lat/lng)",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2040,6 +2864,9 @@
                                             "items": {
                                                 "$ref": "#/components/schemas/Facility"
                                             }
+                                        },
+                                        "meta": {
+                                            "$ref": "#/components/schemas/PaginationMeta"
                                         }
                                     },
                                     "type": "object"
@@ -2049,6 +2876,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 }
             },
@@ -2105,7 +2935,7 @@
                 "tags": [
                     "Facilities"
                 ],
-                "summary": "Get a facility with its courts, images, hours and amenities",
+                "summary": "Get a facility with its courts, images, hours, amenities, sports, price range and cancellation policy",
                 "operationId": "efe53a563d034b2f21d84db292642053",
                 "parameters": [
                     {
@@ -3693,6 +4523,238 @@
                 },
                 "type": "object"
             },
+            "AvailabilitySlot": {
+                "description": "One bookable step (slot_minutes, default 60). Times are facility-local, \"YYYY-MM-DD HH:MM\". Unavailable when past, blocked, booked, unpriced, or the court/facility is inactive.",
+                "properties": {
+                    "start_at": {
+                        "type": "string",
+                        "example": "2030-06-10 18:00"
+                    },
+                    "end_at": {
+                        "type": "string",
+                        "example": "2030-06-10 19:00"
+                    },
+                    "available": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "price": {
+                        "type": "string",
+                        "example": "450.00",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "BookingInput": {
+                "description": "Whole, contiguous, available slots from the court's availability. Facility-local \"YYYY-MM-DD HH:MM\", same day (or ending at the next midnight), at most max_slots (6) hours, within advance_days (60).",
+                "required": [
+                    "court_id",
+                    "start_at",
+                    "end_at"
+                ],
+                "properties": {
+                    "court_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "start_at": {
+                        "type": "string",
+                        "example": "2030-06-10 18:00"
+                    },
+                    "end_at": {
+                        "type": "string",
+                        "example": "2030-06-10 20:00"
+                    },
+                    "notes": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 500
+                    }
+                },
+                "type": "object"
+            },
+            "Booking": {
+                "description": "start_at/end_at are facility-local \"YYYY-MM-DD HH:MM\"; the *_at instants (hold_expires_at, confirmed_at, ...) are ISO 8601 UTC.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "booking_number": {
+                        "type": "string",
+                        "example": "CC-301210-7KQ2ZD"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "pending",
+                            "confirmed",
+                            "checked_in",
+                            "completed",
+                            "cancelled",
+                            "no_show",
+                            "expired"
+                        ]
+                    },
+                    "facility": {
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "type": "object"
+                    },
+                    "court": {
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "sport": {
+                                "type": "string",
+                                "example": "Badminton",
+                                "nullable": true
+                            }
+                        },
+                        "type": "object"
+                    },
+                    "start_at": {
+                        "type": "string",
+                        "example": "2030-06-10 18:00"
+                    },
+                    "end_at": {
+                        "type": "string",
+                        "example": "2030-06-10 20:00"
+                    },
+                    "price_breakdown": {
+                        "type": "array",
+                        "items": {
+                            "properties": {
+                                "start_at": {
+                                    "type": "string",
+                                    "example": "2030-06-10 18:00"
+                                },
+                                "end_at": {
+                                    "type": "string",
+                                    "example": "2030-06-10 19:00"
+                                },
+                                "price": {
+                                    "type": "string",
+                                    "example": "450.00"
+                                }
+                            },
+                            "type": "object"
+                        }
+                    },
+                    "subtotal": {
+                        "type": "string",
+                        "example": "900.00"
+                    },
+                    "discount": {
+                        "type": "string",
+                        "example": "0.00"
+                    },
+                    "total_amount": {
+                        "type": "string",
+                        "example": "900.00"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "example": "PHP"
+                    },
+                    "payment": {
+                        "type": "string",
+                        "example": "pay_at_venue"
+                    },
+                    "hold_expires_at": {
+                        "description": "Pending only: confirm before this.",
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "customer": {
+                        "description": "The account, or the walk-in guest (id and email null).",
+                        "properties": {
+                            "id": {
+                                "type": "integer",
+                                "nullable": true
+                            },
+                            "name": {
+                                "type": "string",
+                                "nullable": true
+                            },
+                            "email": {
+                                "type": "string",
+                                "nullable": true
+                            },
+                            "phone": {
+                                "type": "string",
+                                "nullable": true
+                            }
+                        },
+                        "type": "object"
+                    },
+                    "booked_by_staff": {
+                        "type": "boolean"
+                    },
+                    "cancellation_rules": {
+                        "description": "Copied from the facility's default policy when booked; these decide the refund.",
+                        "type": "array",
+                        "items": {
+                            "properties": {
+                                "hours_before_booking": {
+                                    "type": "integer",
+                                    "example": 24
+                                },
+                                "refund_percentage": {
+                                    "type": "number",
+                                    "example": 100
+                                }
+                            },
+                            "type": "object"
+                        }
+                    },
+                    "confirmed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "checked_in_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "cancelled_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "cancellation_reason": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "refund_percentage": {
+                        "type": "number",
+                        "example": 50,
+                        "nullable": true
+                    },
+                    "notes": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
             "CancellationPolicyRule": {
                 "description": "Cancel at least hours_before_booking hours before the start to get refund_percentage back. The rule with the largest threshold still met applies; none met = no refund.",
                 "required": [
@@ -4073,6 +5135,22 @@
                                 "items": {
                                     "$ref": "#/components/schemas/OperatingHour"
                                 }
+                            },
+                            "sports": {
+                                "description": "Sports of the active courts",
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/Sport"
+                                }
+                            },
+                            "cancellation_policy": {
+                                "oneOf": [
+                                    {
+                                        "$ref": "#/components/schemas/CancellationPolicy"
+                                    }
+                                ],
+                                "nullable": true,
+                                "description": "The default policy new bookings copy"
                             }
                         },
                         "type": "object"
@@ -4241,6 +5319,14 @@
                     "created_at": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "price_range": {
+                        "$ref": "#/components/schemas/PriceRange"
+                    },
+                    "distance_km": {
+                        "description": "Only when searching near lat/lng.",
+                        "type": "number",
+                        "example": 1.2
                     }
                 },
                 "type": "object"
@@ -4334,6 +5420,46 @@
                     }
                 },
                 "type": "object"
+            },
+            "PaginationMeta": {
+                "properties": {
+                    "current_page": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "per_page": {
+                        "type": "integer",
+                        "example": 20
+                    },
+                    "total": {
+                        "type": "integer",
+                        "example": 42
+                    },
+                    "last_page": {
+                        "type": "integer",
+                        "example": 3
+                    }
+                },
+                "type": "object"
+            },
+            "PriceRange": {
+                "description": "Lowest and highest active hourly price over the active courts; null when nothing is priced.",
+                "properties": {
+                    "min": {
+                        "type": "string",
+                        "example": "300.00"
+                    },
+                    "max": {
+                        "type": "string",
+                        "example": "450.00"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "example": "PHP"
+                    }
+                },
+                "type": "object",
+                "nullable": true
             },
             "Sport": {
                 "properties": {
@@ -4436,6 +5562,19 @@
             }
         },
         "responses": {
+            "Conflict": {
+                "description": "Another booking took the slot at the same moment",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Message"
+                        },
+                        "example": {
+                            "message": "Someone just booked that time. Please pick another slot."
+                        }
+                    }
+                }
+            },
             "Forbidden": {
                 "description": "Signed in, but not allowed (wrong role, or not the owner)",
                 "content": {
@@ -4499,6 +5638,14 @@
                 "name": "block",
                 "in": "path",
                 "description": "Must belong to the court in the path, or the response is 404.",
+                "required": true,
+                "schema": {
+                    "type": "integer"
+                }
+            },
+            "BookingId": {
+                "name": "booking",
+                "in": "path",
                 "required": true,
                 "schema": {
                     "type": "integer"
@@ -4597,6 +5744,14 @@
         {
             "name": "Authentication",
             "description": "Authentication"
+        },
+        {
+            "name": "Availability",
+            "description": "Availability"
+        },
+        {
+            "name": "Bookings",
+            "description": "Bookings"
         },
         {
             "name": "Cancellation policies",

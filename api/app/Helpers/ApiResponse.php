@@ -2,6 +2,7 @@
 
 namespace App\Helpers;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -23,6 +24,26 @@ class ApiResponse
             'message' => $message,
             'data' => $data,
         ], $status);
+    }
+
+    /**
+     * Paginated envelope: { "message", "data": [...], "meta": { current_page, per_page, total, last_page } }
+     */
+    public static function paginated(
+        string $message,
+        LengthAwarePaginator $paginator,
+        string $resourceClass,
+    ): JsonResponse {
+        return response()->json([
+            'message' => $message,
+            'data' => $resourceClass::collection(collect($paginator->items()))->resolve(request()),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'last_page' => $paginator->lastPage(),
+            ],
+        ]);
     }
 
     /**

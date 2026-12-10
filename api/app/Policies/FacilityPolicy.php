@@ -15,6 +15,9 @@ use App\Models\User;
  *   manageCourts     courts
  *   manageSchedules  operating hours, court schedule rules, court blocks
  *   managePricing    court pricing rules, cancellation policies
+ *   manageBookings   manual bookings, cancelling customers' bookings
+ *   checkIn          check-in, no-shows       (manage-bookings or check-in)
+ *   viewBookings     the facility's bookings  (manage-bookings or check-in)
  */
 class FacilityPolicy
 {
@@ -59,6 +62,24 @@ class FacilityPolicy
     {
         return $this->owns($user, $facility)
             || $this->staffCan($user, $facility, StaffPermission::ManagePricing);
+    }
+
+    public function manageBookings(User $user, Facility $facility): bool
+    {
+        return $this->owns($user, $facility)
+            || $this->staffCan($user, $facility, StaffPermission::ManageBookings);
+    }
+
+    public function checkIn(User $user, Facility $facility): bool
+    {
+        return $this->owns($user, $facility)
+            || $this->staffCan($user, $facility, StaffPermission::ManageBookings)
+            || $this->staffCan($user, $facility, StaffPermission::CheckIn);
+    }
+
+    public function viewBookings(User $user, Facility $facility): bool
+    {
+        return $this->checkIn($user, $facility);
     }
 
     private function owns(User $user, Facility $facility): bool

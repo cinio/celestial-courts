@@ -6,21 +6,33 @@ use OpenApi\Attributes as OA;
 
 #[OA\Get(
     path: '/facilities',
-    summary: 'List facilities',
+    summary: 'Search facilities (or list your own with mine=1)',
+    description: 'Active facilities, paginated. With lat/lng: within radius_km, nearest first, with distance_km. With date: only facilities with at least one free slot that day (for sport_id, if given). With mine=1: every facility you own or work at as active staff, unpaginated (no meta) and including inactive ones.',
     tags: ['Facilities'],
     parameters: [
-        new OA\Parameter(name: 'mine', in: 'query', required: false, description: 'Set to 1 to list only facilities you own or work at as active staff.', schema: new OA\Schema(type: 'boolean')),
+        new OA\Parameter(name: 'mine', in: 'query', required: false, description: 'Set to 1 to list only facilities you own or work at. Other filters are ignored.', schema: new OA\Schema(type: 'boolean')),
+        new OA\Parameter(name: 'q', in: 'query', required: false, description: 'Part of the name', schema: new OA\Schema(type: 'string')),
+        new OA\Parameter(name: 'city', in: 'query', required: false, schema: new OA\Schema(type: 'string', example: 'Makati')),
+        new OA\Parameter(name: 'sport_id', in: 'query', required: false, description: 'Has an active court for this sport', schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'lat', in: 'query', required: false, description: 'Required with lng', schema: new OA\Schema(type: 'number', example: 14.5547)),
+        new OA\Parameter(name: 'lng', in: 'query', required: false, description: 'Required with lat', schema: new OA\Schema(type: 'number', example: 121.0244)),
+        new OA\Parameter(name: 'radius_km', in: 'query', required: false, schema: new OA\Schema(type: 'number', default: 10, minimum: 0.5, maximum: 100)),
+        new OA\Parameter(name: 'date', in: 'query', required: false, description: 'YYYY-MM-DD, today to 60 days ahead', schema: new OA\Schema(type: 'string', format: 'date')),
+        new OA\Parameter(name: 'page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 1)),
+        new OA\Parameter(name: 'per_page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 20, maximum: 50)),
     ],
     responses: [
         new OA\Response(
             response: 200,
-            description: 'Facilities, by name',
+            description: 'Facilities, by name (or by distance with lat/lng)',
             content: new OA\JsonContent(properties: [
                 new OA\Property(property: 'message', type: 'string'),
                 new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/Facility')),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/PaginationMeta', description: 'Absent with mine=1'),
             ]),
         ),
         new OA\Response(ref: '#/components/responses/Unauthenticated', response: 401),
+        new OA\Response(ref: '#/components/responses/ValidationError', response: 422),
     ],
 )]
 #[OA\Post(
@@ -45,7 +57,7 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Get(
     path: '/facilities/{facility}',
-    summary: 'Get a facility with its courts, images, hours and amenities',
+    summary: 'Get a facility with its courts, images, hours, amenities, sports, price range and cancellation policy',
     tags: ['Facilities'],
     parameters: [new OA\Parameter(ref: '#/components/parameters/FacilityId')],
     responses: [

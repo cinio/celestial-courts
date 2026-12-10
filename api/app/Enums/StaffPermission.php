@@ -17,12 +17,20 @@ enum StaffPermission: string
     /** Court pricing rules and cancellation policies. */
     case ManagePricing = 'manage-pricing';
 
+    /** See the facility's bookings, make manual bookings, cancel bookings, check in. */
+    case ManageBookings = 'manage-bookings';
+
+    /** See the facility's bookings, check customers in, mark no-shows. */
+    case CheckIn = 'check-in';
+
     public function label(): string
     {
         return match ($this) {
             self::ManageCourts => 'Manage courts',
             self::ManageSchedules => 'Manage schedules',
             self::ManagePricing => 'Manage pricing',
+            self::ManageBookings => 'Manage bookings',
+            self::CheckIn => 'Check in customers',
         };
     }
 
@@ -32,6 +40,8 @@ enum StaffPermission: string
             self::ManageCourts => 'Add, edit and remove courts.',
             self::ManageSchedules => 'Set operating hours, court schedule rules and court blocks.',
             self::ManagePricing => 'Set court pricing rules and cancellation policies.',
+            self::ManageBookings => 'See bookings, make bookings for walk-ins and callers, cancel bookings, and check customers in.',
+            self::CheckIn => 'See bookings, check customers in, and mark no-shows.',
         };
     }
 }
