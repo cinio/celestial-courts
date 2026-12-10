@@ -4,8 +4,9 @@ A court-booking platform that helps customers discover and reserve
 sports facilities, while giving facility owners tools to manage courts,
 schedules, pricing, and bookings.
 
-> **Project status:** Backend API through Phase 3 (search, availability and
-> booking with pay-at-venue). Mobile app scaffolded; its screens are Phase 4.
+> **Project status:** Phases 1–4 built: the API (search, availability,
+> booking with pay-at-venue) and the iOS/Android app for customers, owners
+> and staff. Store builds and online payments are next.
 > See [docs/ROADMAP.md](docs/ROADMAP.md) for progress and phases.
 
 ## Table of Contents
@@ -73,12 +74,12 @@ database, and a React Native (Expo) mobile app for iOS and Android
 
 ## What Works Today
 
-All of this is in the API (see Swagger); the mobile screens come in Phase 4.
+All of this is in the API (see Swagger). The mobile app covers everything below except where noted.
 
 | Who | Built | Not yet |
 | --- | --- | --- |
 | Customer | Register, log in, profile and password; search facilities by name, city, sport, distance and date; facility detail with courts, amenities, hours, price range and cancellation policy; court availability; book (10-minute hold, then confirm and pay at the venue); booking history; cancel with a refund per the policy | Online payment (GCash, QR Ph), reviews |
-| Facility owner | Facilities and images; courts; amenities; operating hours; schedule rules; court blocks; pricing rules; cancellation policies; staff with per-facility permissions; booking list, manual bookings, check-in, no-shows | Revenue summaries, withdrawals, payout info |
+| Facility owner | Facilities and images; courts; amenities; operating hours; schedule rules; court blocks; pricing rules; cancellation policies; staff with per-facility permissions; booking list, manual bookings, check-in, no-shows. In the app: facility details, courts, opening hours, prices and the day's bookings (the rest is API-only for now) | Revenue summaries, withdrawals, payout info |
 | Facility staff | Whatever the owner grants: `manage-courts`, `manage-schedules`, `manage-pricing`, `manage-bookings`, `check-in` | |
 | Administrator | Manage sports and the amenity catalogue; passes every ownership check | Admin endpoints for users, approvals and withdrawals |
 
@@ -291,9 +292,21 @@ The actual URLs depend on your local Docker and Nginx configuration.
 
 ## Mobile App
 
-The app in `mobile/` is built with Expo (React Native + TypeScript) and
-targets iOS and Android. The `mobile` container runs the Expo dev server
-on port `8082`.
+The app in `mobile/` is built with Expo SDK 58 (React Native + TypeScript)
+and targets iOS and Android. One app serves everyone: customers see
+Explore, Bookings and Profile; owners and staff also get a Manage tab.
+
+| Area | What it does |
+| --- | --- |
+| Explore | Search by name, sport and day; facility detail with courts, hours, amenities, prices and the cancellation policy |
+| Booking | Pick a day and contiguous hourly slots, hold them (10 minutes, with a countdown), confirm, pay at the venue |
+| Bookings | Upcoming, past and cancelled; cancel with the refund the booking's own rules give |
+| Manage | The day's bookings with check-in, no-show and cancel; manual bookings for walk-ins or accounts; courts; opening hours; prices; facility details. Buttons follow the user's staff permissions |
+| Profile | Edit profile, change password, sign out |
+
+Code layout (`mobile/src`): `app/` holds the Expo Router screens (every
+file is a route), `components/` shared UI, and `lib/` the API client,
+auth (token in `expo-secure-store`), types and helpers.
 
 **On a physical phone (Expo Go):**
 
@@ -303,14 +316,40 @@ on port `8082`.
    `EXPO_PUBLIC_API_URL=http://<LAN-IP>:8081/api`.
 3. Run `docker compose up -d mobile`, then `docker compose logs -f mobile`
    and scan the QR code. The phone must be on the same Wi-Fi.
+4. Sign in with a demo account. Development builds show buttons that fill
+   them in.
 
 **On a simulator or emulator:** you can also run Expo outside Docker
 with `cd mobile && npm install && npx expo start`, then press `i` for
-the iOS Simulator or `a` for the Android Emulator.
+the iOS Simulator or `a` for the Android Emulator. The Android emulator
+reaches your computer at `10.0.2.2`, so set
+`EXPO_PUBLIC_API_URL=http://10.0.2.2:8081/api` in `mobile/.env`.
+
+**Checks** (run before a pull request):
+
+```bash
+cd mobile
+npm run typecheck
+npm run lint
+npx expo-doctor
+```
 
 Add Expo packages with `npx expo install <package>` so the versions
-match the SDK. If you add dependencies, rebuild the container with
-`docker compose up -d --build mobile`.
+match the SDK. The `mobile` container runs `npm install` on start, so a
+restart (`docker compose restart mobile`) picks up new packages.
+
+**Store builds (EAS):** `mobile/eas.json` has a `preview` profile
+(internal installs) and a `production` profile (TestFlight and Google
+Play internal testing). You need an Expo account, an Apple Developer
+account and a Google Play developer account. Set the real API URLs in
+`eas.json` first, then:
+
+```bash
+cd mobile
+npx eas-cli@latest build --platform all --profile production
+npx eas-cli@latest submit --platform ios --profile production
+npx eas-cli@latest submit --platform android --profile production
+```
 
 ## API Documentation
 
@@ -441,7 +480,7 @@ The full progress check and phase breakdown live in
 - [x] Phase 1 — Harden the existing API (authorization, errors, resources, bug fixes, tests)
 - [x] Phase 2 — Complete owner facility setup (amenities, blocks, pricing, cancellation, staff)
 - [x] Phase 3 — Discovery, availability & booking
-- [ ] Phase 4 — Mobile app MVP (iOS & Android)
+- [x] Phase 4 — Mobile app MVP (iOS & Android); store builds still to run
 - [ ] Phase 5 — Online payments (GCash, QR Ph)
 - [ ] Phase 6 — Wallets, withdrawals, reviews, notifications
 - [ ] Phase 7 — Admin & production launch

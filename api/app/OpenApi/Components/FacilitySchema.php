@@ -23,6 +23,10 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'is_active', type: 'boolean', example: true),
         new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
         new OA\Property(property: 'price_range', ref: '#/components/schemas/PriceRange', description: 'In search results and the detail.'),
+        new OA\Property(property: 'membership', description: 'Only with mine=1: your role here and what you may do.', properties: [
+            new OA\Property(property: 'role', type: 'string', enum: ['owner', 'staff']),
+            new OA\Property(property: 'permissions', type: 'array', items: new OA\Items(ref: '#/components/schemas/StaffPermissionSlug')),
+        ], type: 'object'),
         new OA\Property(property: 'distance_km', type: 'number', example: 1.2, description: 'Only when searching near lat/lng.'),
     ],
 )]
