@@ -1,0 +1,334 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\BookingStatus;
+use App\Enums\UserRole;
+use App\Models\Amenity;
+use App\Models\Booking;
+use App\Models\CancellationPolicy;
+use App\Models\Court;
+use App\Models\CourtPricingRule;
+use App\Models\Facility;
+use App\Models\FacilityOperatingHour;
+use App\Models\Sport;
+use App\Models\User;
+use App\Services\BookingService;
+use App\Support\LocalTime;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Test data for trying the customer flow: real badminton and pickleball
+ * venues in Cebu City, owned by the demo owner account.
+ *
+ *   php artisan db:seed --class=CebuTestDataSeeder
+ *
+ * Venue names and street addresses are real (public listings, Dec 2026).
+ * Everything else is invented test data: courts, prices, opening hours,
+ * amenities and bookings. Coordinates come from the listings' plus codes
+ * where they had one, otherwise they are approximate for the street/area.
+ * No phone numbers or emails are set, so nothing points at the real venue.
+ *
+ * Safe to run again: existing rows are kept, and bookings are only added
+ * to venues that have none.
+ */
+class CebuTestDataSeeder extends Seeder
+{
+    private const VENUES = [
+        // Badminton
+        [
+            'name' => 'MetroSports Center',
+            'address' => 'Salinas Drive, Lahug',
+            'lat' => 10.3283, 'lng' => 123.9031, // approximate
+            'description' => 'Badminton courts on Salinas Drive, Lahug.',
+            'courts' => ['badminton' => 4],
+            'base' => ['badminton' => 300],
+            'hours' => ['06:00', '22:00'],
+            'amenities' => ['parking', 'showers'],
+        ],
+        [
+            'name' => 'CentCom Badminton Court',
+            'address' => 'Apas',
+            'lat' => 10.335488, 'lng' => 123.901047, // plus code 8WP2+5CV
+            'description' => 'Badminton courts in Apas, near IT Park.',
+            'courts' => ['badminton' => 3],
+            'base' => ['badminton' => 250],
+            'hours' => ['07:00', '22:00'],
+            'amenities' => ['parking'],
+        ],
+        [
+            'name' => 'City Sports Club Cebu',
+            'address' => 'Cardinal Rosales Ave, Cebu Business Park',
+            'lat' => 10.3185, 'lng' => 123.9060, // approximate
+            'description' => 'Sports club in Cebu Business Park.',
+            'courts' => ['badminton' => 4],
+            'base' => ['badminton' => 350],
+            'hours' => ['06:00', '22:00'],
+            'amenities' => ['parking', 'wifi', 'showers'],
+        ],
+        // Badminton and pickleball
+        [
+            'name' => 'Homecourt Cebu',
+            'address' => '2353 Santol St, Banawa',
+            'lat' => 10.3070, 'lng' => 123.8770, // approximate
+            'description' => 'Badminton and pickleball courts in Banawa.',
+            'courts' => ['badminton' => 2, 'pickleball' => 2],
+            'base' => ['badminton' => 280, 'pickleball' => 450],
+            'hours' => ['06:00', '22:00'],
+            'amenities' => ['parking', 'wifi'],
+        ],
+        // Pickleball
+        [
+            'name' => 'The Courts of Cebu',
+            'address' => 'Archbishop Reyes Ave, Banilad',
+            'lat' => 10.322812, 'lng' => 123.905172, // plus code 8WF4+43F
+            'description' => 'Indoor pickleball courts on Archbishop Reyes Avenue.',
+            'courts' => ['pickleball' => 8],
+            'base' => ['pickleball' => 550],
+            'hours' => ['06:00', '23:00'],
+            'amenities' => ['parking', 'wifi', 'showers'],
+        ],
+        [
+            'name' => '88th Pickleclub',
+            'address' => 'Lot 686 Gov. M. Cuenco Ave',
+            'lat' => 10.3445, 'lng' => 123.9120, // approximate
+            'description' => 'Outdoor pickleball courts on Gov. M. Cuenco Avenue.',
+            'courts' => ['pickleball' => 2],
+            'base' => ['pickleball' => 400],
+            'hours' => ['06:00', '22:00'],
+            'amenities' => ['parking'],
+        ],
+        [
+            'name' => 'The Paddle House',
+            'address' => 'Katipunan Extension, Tisa',
+            'lat' => 10.2950, 'lng' => 123.8640, // approximate
+            'description' => 'Covered pickleball courts in Tisa.',
+            'courts' => ['pickleball' => 4],
+            'base' => ['pickleball' => 450],
+            'hours' => ['05:00', '23:00'],
+            'amenities' => ['parking', 'wifi'],
+        ],
+        [
+            'name' => 'Superior Pickleball Court',
+            'address' => 'A. Miñoza St, Talamban',
+            'lat' => 10.375013, 'lng' => 123.918828, // plus code 9WG9+2G4
+            'description' => 'Pickleball courts in Talamban.',
+            'courts' => ['pickleball' => 3],
+            'base' => ['pickleball' => 420],
+            'hours' => ['06:00', '22:00'],
+            'amenities' => ['parking'],
+        ],
+        [
+            'name' => 'Pickle Pop Cebu',
+            'address' => '529A Natalio B. Bacalso Ave',
+            'lat' => 10.2930, 'lng' => 123.8880, // approximate
+            'description' => 'Covered pickleball courts on N. Bacalso Avenue. Closed on Mondays.',
+            'courts' => ['pickleball' => 2],
+            'base' => ['pickleball' => 400],
+            'hours' => ['08:00', '22:00'],
+            'closed_days' => [1], // Monday, to try a closed day
+            'amenities' => [],
+        ],
+    ];
+
+    private const TEST_CUSTOMERS = [
+        ['Maria Santos', 'maria.santos@example.test'],
+        ['Jose Reyes', 'jose.reyes@example.test'],
+        ['Ana Villanueva', 'ana.villanueva@example.test'],
+    ];
+
+    public function run(BookingService $bookings): void
+    {
+        $this->call([RoleSeeder::class, PermissionSeeder::class]);
+
+        $owner = $this->user('Facility Owner', 'owner@celestialcourts.test', UserRole::FacilityOwner);
+        $customer = $this->user('Test Customer', 'customer@celestialcourts.test', UserRole::Customer);
+        $others = array_map(fn (array $c) => $this->user($c[0], $c[1], UserRole::Customer), self::TEST_CUSTOMERS);
+
+        $sports = [
+            'badminton' => Sport::firstOrCreate(['slug' => 'badminton'], ['name' => 'Badminton', 'description' => 'Indoor badminton courts', 'is_active' => true]),
+            'pickleball' => Sport::firstOrCreate(['slug' => 'pickleball'], ['name' => 'Pickleball', 'description' => 'Pickleball courts', 'is_active' => true]),
+        ];
+        $amenities = Amenity::whereIn('slug', ['parking', 'wifi', 'showers'])->pluck('id', 'slug');
+
+        $tomorrow = LocalTime::now()->addDay()->toDateString();
+        $dayAfter = LocalTime::now()->addDays(2)->toDateString();
+
+        foreach (self::VENUES as $index => $venue) {
+            $facility = $this->facility($owner, $venue);
+            $facility->amenities()->syncWithoutDetaching($amenities->only($venue['amenities'])->values()->all());
+            $this->hours($facility, $venue);
+            $this->policy($facility);
+
+            $courts = [];
+            foreach ($venue['courts'] as $sport => $count) {
+                foreach (range(1, $count) as $number) {
+                    $court = Court::firstOrCreate(
+                        ['facility_id' => $facility->id, 'sport_id' => $sports[$sport]->id, 'name' => ucfirst($sport) . " Court {$number}"],
+                        ['court_number' => count($courts) + 1, 'is_active' => true],
+                    );
+                    $this->prices($court, $venue['base'][$sport]);
+                    $courts[] = $court;
+                }
+            }
+
+            // Some taken slots, so availability isn't all green.
+            if (!$facility->bookings()->exists()) {
+                $first = $courts[0];
+                $customerFor = fn (int $i) => ['user_id' => $others[($index + $i) % count($others)]->id];
+
+                $this->tryBooking(fn () => $bookings->bookManually($owner, $first, "{$tomorrow} 18:00", "{$tomorrow} 20:00", $customerFor(0)));
+                $this->tryBooking(fn () => $bookings->bookManually($owner, $first, "{$dayAfter} 19:00", "{$dayAfter} 20:00", $customerFor(1)));
+
+                if (isset($courts[1])) {
+                    $this->tryBooking(fn () => $bookings->bookManually($owner, $courts[1], "{$tomorrow} 19:00", "{$tomorrow} 21:00", $customerFor(2)));
+                }
+
+                // A walk-in guest booked by the front desk.
+                $this->tryBooking(fn () => $bookings->bookManually($owner, $first, "{$tomorrow} 10:00", "{$tomorrow} 11:00", ['guest_name' => 'Walk-in guest']));
+            }
+        }
+
+        $this->customerHistory($bookings, $customer, $tomorrow);
+    }
+
+    /**
+     * The demo customer gets one upcoming booking (made the way the app
+     * does: hold, then confirm) and one completed booking last week.
+     */
+    private function customerHistory(BookingService $bookings, User $customer, string $tomorrow): void
+    {
+        if (Booking::where('user_id', $customer->id)->exists()) {
+            return;
+        }
+
+        $court = Court::whereHas('facility', fn ($q) => $q->where('slug', 'metrosports-center'))->orderBy('court_number')->firstOrFail();
+        $bookings->confirm($bookings->hold($customer, $court, "{$tomorrow} 16:00", "{$tomorrow} 17:00", 'Seeded test booking'));
+
+        $pickleball = Court::whereHas('facility', fn ($q) => $q->where('slug', 'the-courts-of-cebu'))->orderBy('court_number')->firstOrFail();
+        $lastWeek = LocalTime::now()->subWeek()->toDateString();
+
+        Booking::create([
+            'booking_number' => 'CC-' . LocalTime::now()->subWeek()->format('ymd') . '-' . Str::upper(Str::random(6)),
+            'user_id' => $customer->id,
+            'facility_id' => $pickleball->facility_id,
+            'court_id' => $pickleball->id,
+            'start_at' => "{$lastWeek} 18:00",
+            'end_at' => "{$lastWeek} 19:00",
+            'status' => BookingStatus::Completed,
+            'subtotal' => '650.00',
+            'discount' => '0.00',
+            'total_amount' => '650.00',
+            'currency' => 'PHP',
+            'price_breakdown' => [['start_at' => "{$lastWeek} 18:00", 'end_at' => "{$lastWeek} 19:00", 'price' => '650.00']],
+            'cancellation_rules' => [
+                ['hours_before_booking' => 24, 'refund_percentage' => 100.0],
+                ['hours_before_booking' => 6, 'refund_percentage' => 50.0],
+            ],
+            'confirmed_at' => now()->subWeeks(2),
+            'completed_at' => now()->subWeek(),
+        ]);
+    }
+
+    /**
+     * Skip a sample booking that can't be made (a closed day, or a time
+     * that's already past when seeding late in the day).
+     */
+    private function tryBooking(callable $book): void
+    {
+        try {
+            $book();
+        } catch (ValidationException $e) {
+            $this->command?->warn('Skipped a sample booking: ' . collect($e->errors())->flatten()->first());
+        }
+    }
+
+    private function facility(User $owner, array $venue): Facility
+    {
+        $slug = Str::slug($venue['name']);
+
+        return Facility::firstOrCreate(['slug' => $slug], [
+            'owner_id' => $owner->id,
+            'name' => $venue['name'],
+            'slug' => $slug,
+            'description' => $venue['description'],
+            'address' => $venue['address'],
+            'city' => 'Cebu City',
+            'province' => 'Cebu',
+            'postal_code' => '6000',
+            'latitude' => $venue['lat'],
+            'longitude' => $venue['lng'],
+            'phone' => null,
+            'email' => null,
+            'is_active' => true,
+        ]);
+    }
+
+    private function hours(Facility $facility, array $venue): void
+    {
+        [$open, $close] = $venue['hours'];
+
+        foreach (range(1, 7) as $day) {
+            $closed = in_array($day, $venue['closed_days'] ?? [], true);
+
+            FacilityOperatingHour::firstOrCreate(
+                ['facility_id' => $facility->id, 'day_of_week' => $day],
+                ['open_time' => $closed ? null : $open, 'close_time' => $closed ? null : $close, 'is_closed' => $closed],
+            );
+        }
+    }
+
+    /**
+     * Full refund 24h+ before, half 6h+ before.
+     */
+    private function policy(Facility $facility): void
+    {
+        $policy = CancellationPolicy::firstOrCreate(
+            ['facility_id' => $facility->id, 'name' => 'Standard'],
+            ['description' => 'Full refund up to 24 hours before, 50% up to 6 hours before.', 'is_default' => true, 'is_active' => true],
+        );
+
+        if ($policy->wasRecentlyCreated) {
+            $policy->rules()->createMany([
+                ['hours_before_booking' => 24, 'refund_percentage' => 100, 'priority' => 0],
+                ['hours_before_booking' => 6, 'refund_percentage' => 50, 'priority' => 1],
+            ]);
+        }
+    }
+
+    /**
+     * Base price, +₱100 on weekday evenings (18:00-22:00), +₱50 on weekends.
+     */
+    private function prices(Court $court, int $base): void
+    {
+        $rule = fn (string $name, ?int $day, ?string $start, ?string $end, int $price) => CourtPricingRule::firstOrCreate(
+            ['court_id' => $court->id, 'name' => $name, 'day_of_week' => $day],
+            ['start_time' => $start, 'end_time' => $end, 'price' => $price, 'currency' => 'PHP', 'is_active' => true],
+        );
+
+        $rule('Base price', null, null, null, $base);
+
+        foreach (range(1, 5) as $weekday) {
+            $rule('Weekday evening peak', $weekday, '18:00', '22:00', $base + 100);
+        }
+
+        foreach ([6, 7] as $weekend) {
+            $rule('Weekend', $weekend, null, null, $base + 50);
+        }
+    }
+
+    private function user(string $name, string $email, UserRole $role): User
+    {
+        $user = User::firstOrCreate(['email' => $email], [
+            'name' => $name,
+            'password' => 'password',
+            'email_verified_at' => now(),
+        ]);
+
+        $user->assignRole($role);
+
+        return $user;
+    }
+}

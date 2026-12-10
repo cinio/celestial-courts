@@ -271,6 +271,14 @@ for all of them is `password`:
 | Facility staff | `staff@celestialcourts.test` |
 | Customer | `customer@celestialcourts.test` |
 
+For more realistic test data, add nine real badminton and pickleball
+venues in Cebu City (real names and addresses; courts, prices, hours and
+bookings are invented), owned by the demo owner:
+
+```bash
+docker compose exec app php artisan db:seed --class=CebuTestDataSeeder
+```
+
 ### 7. Clear cached configuration
 
 ```bash
