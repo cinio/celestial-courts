@@ -4,13 +4,15 @@ A court-booking platform that helps customers discover and reserve
 sports facilities, while giving facility owners tools to manage courts,
 schedules, pricing, and bookings.
 
-> **Project status:** Backend API in active development; mobile app scaffolded.
+> **Project status:** Backend API through Phase 3 (search, availability and
+> booking with pay-at-venue). Mobile app scaffolded; its screens are Phase 4.
 > See [docs/ROADMAP.md](docs/ROADMAP.md) for progress and phases.
 
 ## Table of Contents
 
 - [Overview](#overview)
 - [Planned Features](#planned-features)
+- [What Works Today](#what-works-today)
 - [Technology Stack](#technology-stack)
 - [Architecture](#architecture)
 - [Project Structure](#project-structure)
@@ -19,6 +21,7 @@ schedules, pricing, and bookings.
 - [API Documentation](#api-documentation)
 - [Authentication](#authentication)
 - [Development Workflow](#development-workflow)
+- [Testing](#testing)
 - [Roadmap](#roadmap)
 
 ## Overview
@@ -65,24 +68,33 @@ database, and a React Native (Expo) mobile app for iOS and Android
 - View platform users and bookings.
 - Manage platform-level data and operations.
 
-> Features above describe the planned product scope. Availability in the
-> current build may vary.
+> Features above describe the planned product scope. See
+> [What Works Today](#what-works-today) for the current build.
+
+## What Works Today
+
+All of this is in the API (see Swagger); the mobile screens come in Phase 4.
+
+| Who | Built | Not yet |
+| --- | --- | --- |
+| Customer | Register, log in, profile and password; search facilities by name, city, sport, distance and date; facility detail with courts, amenities, hours, price range and cancellation policy; court availability; book (10-minute hold, then confirm and pay at the venue); booking history; cancel with a refund per the policy | Online payment (GCash, QR Ph), reviews |
+| Facility owner | Facilities and images; courts; amenities; operating hours; schedule rules; court blocks; pricing rules; cancellation policies; staff with per-facility permissions; booking list, manual bookings, check-in, no-shows | Revenue summaries, withdrawals, payout info |
+| Facility staff | Whatever the owner grants: `manage-courts`, `manage-schedules`, `manage-pricing`, `manage-bookings`, `check-in` | |
+| Administrator | Manage sports and the amenity catalogue; passes every ownership check | Admin endpoints for users, approvals and withdrawals |
 
 ## Technology Stack
 
-Area Technology
-
----
-
-Backend API Laravel / PHP
-Database MySQL 8.4
-Authentication Laravel Sanctum
-API documentation L5-Swagger / OpenAPI
-Web server Nginx
-Queue Laravel queue worker
-Cache / queue support Redis
-Local environment Docker Compose
-Mobile app React Native (Expo, TypeScript) — iOS & Android
+| Area | Technology |
+| --- | --- |
+| Backend API | Laravel 13 / PHP 8.4 |
+| Database | MySQL 8.4 |
+| Authentication | Laravel Sanctum |
+| API documentation | L5-Swagger / OpenAPI |
+| Web server | Nginx |
+| Background work | Laravel queue worker and scheduler |
+| Cache / queue support | Redis |
+| Local environment | Docker Compose |
+| Mobile app | React Native (Expo, TypeScript), iOS and Android |
 
 ## Architecture
 
@@ -115,6 +127,10 @@ Client (Mobile App / API Client)
          MySQL
 ```
 
+Authorization sits beside this: `role:` route middleware checks roles, and
+policies in `app/Policies` check ownership and staff permissions (admins
+pass both).
+
 ### Layer Responsibilities
 
 - **Controllers:** Handle HTTP requests and return API responses.
@@ -124,6 +140,9 @@ Client (Mobile App / API Client)
 - **Repositories:** Handle database queries and persistence.
 - **Models:** Represent database entities and relationships.
 - **API Resources:** Format model data for API responses.
+- **Policies:** Decide who may act on a facility, court or booking.
+- **Jobs and commands:** Expire unconfirmed booking holds and complete
+  finished bookings (queue worker and scheduler).
 
 ## Project Structure
 
@@ -142,25 +161,35 @@ Representative backend structure (inside `api/`):
 ```text
 app/
 ├── Console/
-│   └── Commands/
+│   └── Commands/      # bookings:expire-holds, bookings:complete-finished
 ├── Contracts/
 │   └── Repositories/
+├── Enums/             # UserRole, StaffPermission, BookingStatus
+├── Exceptions/
+├── Helpers/           # ApiResponse
 ├── Http/
 │   ├── Controllers/
+│   ├── Middleware/
 │   ├── Requests/
 │   └── Resources/
+├── Jobs/
 ├── Models/
-├── OpenApi/
+├── OpenApi/           # Swagger attributes (Components/, Paths/)
+├── Policies/
 ├── Providers/
 ├── Repositories/
-└── Services/
+├── Services/
+└── Support/
 
-bootstrap/
+config/booking.php     # slot length, hold time, booking limits
 routes/
 database/
 ├── factories/
 ├── migrations/
 └── seeders/
+tests/
+├── Feature/
+└── Unit/
 ```
 
 ## Getting Started
@@ -174,7 +203,7 @@ database/
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url> celestial-courts
+git clone https://github.com/cinio/celestial-courts.git
 cd celestial-courts
 ```
 
@@ -224,11 +253,22 @@ docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate
 ```
 
-If your project uses seeders in your local environment, run them with:
+Seed roles, permissions and demo data:
 
 ```bash
 docker compose exec app php artisan db:seed
 ```
+
+The seeder adds two demo facilities (open 06:00–22:00 daily, with courts,
+prices and a cancellation policy) and one account per role. The password
+for all of them is `password`:
+
+| Role | Email |
+| --- | --- |
+| Admin | `admin@celestialcourts.test` |
+| Facility owner | `owner@celestialcourts.test` |
+| Facility staff | `staff@celestialcourts.test` |
+| Customer | `customer@celestialcourts.test` |
 
 ### 7. Clear cached configuration
 
@@ -238,8 +278,8 @@ docker compose exec app php artisan optimize:clear
 
 ### 8. Verify the application
 
-Check container status and use the host port configured in your
-`docker-compose.yml`.
+Check container status and use the host port configured in
+`compose.yml`.
 
 Example, if Nginx is mapped to port `8081`:
 
@@ -276,33 +316,38 @@ match the SDK. If you add dependencies, rebuild the container with
 
 API documentation is provided through OpenAPI and L5-Swagger.
 
-When the documentation route is configured, open:
+Every endpoint is documented. Open:
 
 ```text
 http://localhost:8081/api/documentation
 ```
 
-Use the URL and port configured for your environment. Protected
-endpoints may require a Sanctum bearer token.
+Log in with `POST /auth/login`, then press **Authorize** and paste the
+token. Everything except register and login needs it.
+
+After changing the `#[OA\...]` attributes in `app/OpenApi`, regenerate
+the docs:
+
+```bash
+docker compose exec app php artisan l5-swagger:generate
+```
 
 ## Authentication
 
 Authentication is implemented using Laravel Sanctum.
 
-Current authentication endpoints include:
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Register a customer account |
+| POST | `/api/auth/login` | Log in |
+| POST | `/api/auth/facility-owner/login` | Log in, facility owners and staff only |
+| GET | `/api/auth/me` | Get the signed-in user |
+| PUT | `/api/auth/profile` | Update name, email and phone |
+| PUT | `/api/auth/password` | Change password (signs out other devices) |
+| POST | `/api/auth/logout` | Log out |
 
-Method Endpoint Purpose
-
----
-
-POST `/api/auth/register` Register an account
-POST `/api/auth/login` Log in
-GET `/api/auth/me` Get the authenticated user
-POST `/api/auth/logout` Log out
-
-The `me` and `logout` endpoints require authentication. Confirm the
-current route definitions in `routes/api.php` before using this table as
-an API contract.
+Login and register return `data.user` (with role slugs in `roles`) and
+`data.token`. Send the token as `Authorization: Bearer <token>`.
 
 ## Development Workflow
 
@@ -320,6 +365,9 @@ docker compose ps
 
 # Follow application logs
 docker compose logs -f app
+
+# Follow the queue worker and scheduler
+docker compose logs -f queue scheduler
 
 # Follow Expo / Metro logs (QR code)
 docker compose logs -f mobile
@@ -347,17 +395,42 @@ Success example:
 }
 ```
 
-Error example:
+Paginated lists (facility search, bookings) add `meta`:
 
 ```json
 {
-    "message": "The request could not be completed.",
-    "error": null
+    "message": "Facilities retrieved successfully.",
+    "data": [],
+    "meta": { "current_page": 1, "per_page": 20, "total": 42, "last_page": 3 }
 }
 ```
 
-Use the project's `ApiResponse` helper where applicable and keep error
-details safe for production.
+Errors have a `message`, plus `errors` for validation:
+
+```json
+{
+    "message": "The given data was invalid.",
+    "errors": { "start_at": ["Some of that time is no longer available."] }
+}
+```
+
+Status codes: 401 not signed in, 403 not allowed, 404 not found, 409 slot
+just taken, 422 validation. Server errors only say `"Server error."`
+unless `APP_DEBUG` is on. Build responses with the `ApiResponse` helper.
+
+Booking times (`start_at`, `end_at`) are facility-local
+`YYYY-MM-DD HH:MM` (Asia/Manila). Other timestamps are ISO 8601 UTC.
+
+## Testing
+
+The tests run inside the `app` container against an in-memory SQLite
+database, so they never touch your MySQL data:
+
+```bash
+docker compose exec app php artisan test
+```
+
+A pre-commit hook runs PHP CS Fixer on staged PHP files.
 
 ## Roadmap
 
@@ -365,9 +438,9 @@ The full progress check and phase breakdown live in
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
 - [x] Phase 0 — Monorepo & Docker foundation
-- [ ] Phase 1 — Harden the existing API (authorization, errors, resources, bug fixes, tests)
-- [ ] Phase 2 — Complete owner facility setup (amenities, blocks, pricing, cancellation, staff)
-- [ ] Phase 3 — Discovery, availability & booking
+- [x] Phase 1 — Harden the existing API (authorization, errors, resources, bug fixes, tests)
+- [x] Phase 2 — Complete owner facility setup (amenities, blocks, pricing, cancellation, staff)
+- [x] Phase 3 — Discovery, availability & booking
 - [ ] Phase 4 — Mobile app MVP (iOS & Android)
 - [ ] Phase 5 — Online payments (GCash, QR Ph)
 - [ ] Phase 6 — Wallets, withdrawals, reviews, notifications
@@ -381,7 +454,8 @@ The full progress check and phase breakdown live in
     repositories.
 4.  Validate input using Form Requests.
 5.  Update API documentation when endpoints or schemas change.
-6.  Test changes before opening a pull request.
+6.  Add or update tests, and run `php artisan test` before opening a
+    pull request.
 
 ## License
 
