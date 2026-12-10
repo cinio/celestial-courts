@@ -78,7 +78,7 @@ All of this is in the API (see Swagger). The mobile app covers everything below 
 
 | Who | Built | Not yet |
 | --- | --- | --- |
-| Customer | Register, log in, profile and password; search facilities by name, city, sport, distance and date, or by a time range (e.g. 5–8 PM) to list the courts free for all of it; facility detail with courts, amenities, hours, price range and cancellation policy; court availability; book (10-minute hold, then confirm and pay at the venue); booking history; cancel with a refund per the policy | Online payment (GCash, QR Ph), reviews |
+| Customer | Register, log in, profile and password; search facilities by name, city, sport, distance and date, or by a time range (e.g. 5–8 PM) to list the courts free for all of it; facility detail with photos, courts and their photos, amenities, hours, price range and cancellation policy (photos open full screen); court availability; book (10-minute hold, then confirm and pay at the venue); booking history; cancel with a refund per the policy | Online payment (GCash, QR Ph), reviews |
 | Facility owner | Facilities and their photo galleries; courts, each with a photo; amenities; operating hours; schedule rules; court blocks; pricing rules; cancellation policies; staff with per-facility permissions; booking list, manual bookings, check-in, no-shows. In the app: facility details, photos, courts and court photos, opening hours, prices and the day's bookings (the rest is API-only for now) | Revenue summaries, withdrawals, payout info |
 | Facility staff | Whatever the owner grants: `manage-courts`, `manage-schedules`, `manage-pricing`, `manage-bookings`, `check-in` | |
 | Administrator | Manage sports and the amenity catalogue; passes every ownership check | Admin endpoints for users, approvals and withdrawals |
@@ -188,6 +188,7 @@ database/
 ├── factories/
 ├── migrations/
 └── seeders/
+    └── images/        # placeholder photos for CebuTestDataSeeder
 tests/
 ├── Feature/
 └── Unit/
@@ -260,6 +261,20 @@ Link the public disk so uploaded photos are served at `/storage`:
 docker compose exec app php artisan storage:link
 ```
 
+Photos can be up to 5 MB. `compose.yml` mounts `api/docker/php/uploads.ini`
+(PHP accepts uploads up to 6 MB) and the Nginx config allows 8 MB request
+bodies.
+
+**Updating an existing setup?** After pulling, run the new migrations,
+link storage if you haven't, and restart the API containers so the upload
+limits apply:
+
+```bash
+docker compose exec app php artisan migrate
+docker compose exec app php artisan storage:link
+docker compose up -d --force-recreate app nginx
+```
+
 Seed roles, permissions and demo data:
 
 ```bash
@@ -314,7 +329,7 @@ Explore, Bookings and Profile; owners and staff also get a Manage tab.
 
 | Area | What it does |
 | --- | --- |
-| Explore | Pick a day and a time range (e.g. 5–8 PM) to see the courts free for all of it, with the total price and a one-tap hold; or search by name and sport. Results show each venue's cover photo and the free courts' photos. Facility detail with a photo gallery, courts with photos, hours, amenities, prices and the cancellation policy |
+| Explore | Pick a day and a time range (e.g. 5–8 PM) to see the courts free for all of it, with the total price and a one-tap hold; or search by name and sport. Results show each venue's cover photo and the free courts' photos. Facility detail with a photo gallery, courts with photos, hours, amenities, prices and the cancellation policy. Tap any photo to view it full screen: swipe between photos, pinch to zoom (iOS) |
 | Booking | Pick a day and contiguous hourly slots, hold them (10 minutes, with a countdown), confirm, pay at the venue |
 | Bookings | Upcoming, past and cancelled; cancel with the refund the booking's own rules give |
 | Manage | The day's bookings with check-in, no-show and cancel; manual bookings for walk-ins or accounts; courts and court photos; facility photos (add, set the cover, delete); opening hours; prices; facility details. Buttons follow the user's staff permissions |

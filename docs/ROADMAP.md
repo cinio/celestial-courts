@@ -15,8 +15,8 @@ This file compares the current build against the requirements in the
 | Database schema (migrations + models for all planned entities) | ✅ Done (no `audit_logs` table yet) |
 | Auth (register / login / me / profile / password / logout, Sanctum) | ✅ Done |
 | Sports API | ✅ CRUD, admin-only writes |
-| Facilities API | ✅ CRUD with ownership checks; search by name, city, sport, distance and date |
-| Facility images API | ✅ CRUD + reorder, scoped to the facility |
+| Facilities API | ✅ CRUD with ownership checks; search by name, city, sport, distance, date and time range |
+| Photos API | ✅ Facility gallery (CRUD, reorder, cover) and one photo per court |
 | Facility operating hours API | ✅ Save whole week + per-day CRUD |
 | Courts API | ✅ CRUD, nested under facilities |
 | Court schedule rules API | ✅ Save by day + per-rule CRUD |
@@ -29,24 +29,28 @@ This file compares the current build against the requirements in the
 | Reviews, notifications, push device tokens | 🔴 Not started |
 | Staff management | ✅ Add by email, permissions, remove |
 | Admin endpoints | 🔴 Not started |
-| Automated tests | 🟡 165 tests for everything built so far (SQLite and MySQL) |
+| Automated tests | 🟡 176 API tests for everything built so far (SQLite and MySQL); no app UI tests yet |
 | Mobile app (React Native / Expo) | ✅ Customer, owner and staff screens; 🟡 store builds not run yet |
 
 ### Requirements check (from README "Planned Features")
 
-API status after Phase 3. None of it has mobile screens yet (Phase 4).
+Status after Phase 4 and the changes made since (time search, photos). Everything marked built is
+in the API; the app covers it unless noted.
 
 **Customer**
 - Register, log in, manage profile: ✅ built (profile and password too).
-- Search facilities by sport, location, availability: ✅ built (name, city, sport, distance, date).
-- View facility details, amenities, courts, pricing: ✅ built (detail with price range and cancellation policy; per-slot prices in availability).
+- Search facilities by sport, location, availability: ✅ built (name, city, sport, distance, date, and a
+  time range that lists the courts free for all of it). "Near me" is API-only for now.
+- View facility details, amenities, courts, pricing: ✅ built (detail with photos, court photos, price
+  range and cancellation policy; per-slot prices in availability). Photos open full screen.
 - Book and schedule courts: ✅ built (hold, then confirm; pay at the venue).
 - Pay with GCash / QR Ph: 🔴 Phase 5.
 - Booking history and status: ✅ built (upcoming, past, cancelled).
 - Reviews and ratings: 🔴 Phase 6.
 
 **Facility owner**
-- Manage facility info and images: ✅ built, owner-only.
+- Manage facility info and images: ✅ built. The gallery is owner-only; court photos need
+  `manage-courts`. In the app: add photos, pick the cover, delete, set court photos.
 - Configure sports, courts, amenities, operating hours: ✅ built (sports are an admin catalogue).
 - Court schedules, pricing rules, cancellation policies: ✅ built.
 - Manage bookings and staff: ✅ built (booking list, manual bookings, cancel, check-in, no-shows; staff by email).
@@ -233,16 +237,23 @@ total price. In the app, each court has a Hold button that books exactly that ti
 `image_url` on courts and `available_courts`); facilities keep their gallery. Search results and
 `?mine=1` include each facility's `cover_image`. In the app, results show the cover and court photos,
 the facility page shows the gallery and court photos, and owners add photos, pick the cover and set
-court photos from their phone (`expo-image-picker`). Uploads go up to 5 MB, so nginx and PHP now
-accept bodies up to 8 MB.
+court photos from their phone (`expo-image-picker`). Tapping any photo opens a full-screen viewer:
+swipe between photos, pinch to zoom on iOS. Uploads go up to 5 MB, so nginx and PHP now accept
+bodies up to 8 MB (`api/docker/php/uploads.ini`, mounted by `compose.yml`).
+
+**Test data.** `CebuTestDataSeeder` adds nine real badminton and pickleball venues in Cebu City (real
+names and addresses; courts, prices, hours and bookings invented), each with placeholder photos:
+drawings made by `api/database/seeders/images/make_court_images.py`, not pictures of the real venues.
 
 **Carry into later phases**
-- In the app, owners can't yet reorder photos or manage amenities, schedule rules, court blocks, cancellation
+- Pinch-to-zoom works on iOS only. Android shows photos full screen without zoom; adding it needs
+  `react-native-gesture-handler` and `react-native-reanimated`.
+- In the app, owners can't yet reorder photos, add captions or manage amenities, schedule rules, court blocks, cancellation
   policies or staff. The API supports all of them.
 - "Near me" search needs `expo-location` and the user's permission.
 - Booking times are UTC+8 only. A facility outside the Philippines would need a per-facility time zone.
-- No automated UI tests yet. Typecheck, lint and expo-doctor run clean; the app has not yet been tried
-  on a real device or simulator.
+- No automated UI tests yet. Typecheck, lint and expo-doctor run clean, and the app bundles for iOS
+  and Android. Photo uploads from a phone and the viewer have not yet been tried on a device.
 
 ### Phase 5 — Online payments
 - [ ] Pick a PH gateway that supports GCash + QR Ph (e.g. PayMongo or Xendit)
