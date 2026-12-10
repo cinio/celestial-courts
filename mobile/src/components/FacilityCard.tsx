@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { imageUrl, peso } from '@/lib/format';
@@ -6,7 +7,7 @@ import type { Facility } from '@/lib/types';
 
 import { Card } from './ui';
 
-export function FacilityCard({ facility, onPress, badge }: { facility: Facility; onPress: () => void; badge?: string }) {
+export function FacilityCard({ facility, onPress, badge, children }: { facility: Facility; onPress: () => void; badge?: string; children?: ReactNode }) {
   const image = facility.images?.find((i) => i.is_primary) ?? facility.images?.[0];
 
   return (
@@ -34,6 +35,7 @@ export function FacilityCard({ facility, onPress, badge }: { facility: Facility;
           {!facility.is_active ? <Text style={styles.inactive}>Hidden from customers</Text> : null}
         </View>
       </View>
+      {children}
     </Card>
   );
 }

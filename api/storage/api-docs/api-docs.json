@@ -2749,7 +2749,7 @@
                     "Facilities"
                 ],
                 "summary": "Search facilities (or list your own with mine=1)",
-                "description": "Active facilities, paginated. With lat/lng: within radius_km, nearest first, with distance_km. With date: only facilities with at least one free slot that day (for sport_id, if given). With mine=1: every facility you own or work at as active staff, unpaginated (no meta) and including inactive ones.",
+                "description": "Active facilities, paginated. With lat/lng: within radius_km, nearest first, with distance_km. With date: only facilities with at least one free slot that day (for sport_id, if given). With date, start_time and end_time: only facilities with a court free for that whole range; each lists those courts in available_courts with the total price. With mine=1: every facility you own or work at as active staff, unpaginated (no meta) and including inactive ones.",
                 "operationId": "8254b32631b4c7fbec321b777c5a5838",
                 "parameters": [
                     {
@@ -2827,6 +2827,26 @@
                         "schema": {
                             "type": "string",
                             "format": "date"
+                        }
+                    },
+                    {
+                        "name": "start_time",
+                        "in": "query",
+                        "description": "HH:MM, with end_time and date: only facilities with a court free for the whole range (at most 6 hours), listed in available_courts",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "17:00"
+                        }
+                    },
+                    {
+                        "name": "end_time",
+                        "in": "query",
+                        "description": "HH:MM, after start_time",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "20:00"
                         }
                     },
                     {
@@ -5341,6 +5361,54 @@
                             }
                         },
                         "type": "object"
+                    },
+                    "available_courts": {
+                        "description": "Only when searching a time range: courts free for the whole range.",
+                        "type": "array",
+                        "items": {
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "example": "Badminton Court 1"
+                                },
+                                "court_number": {
+                                    "type": "integer",
+                                    "nullable": true
+                                },
+                                "sport": {
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object",
+                                    "nullable": true
+                                },
+                                "start_at": {
+                                    "type": "string",
+                                    "example": "2030-06-10 17:00"
+                                },
+                                "end_at": {
+                                    "type": "string",
+                                    "example": "2030-06-10 20:00"
+                                },
+                                "total_price": {
+                                    "type": "string",
+                                    "example": "1200.00"
+                                },
+                                "currency": {
+                                    "type": "string",
+                                    "example": "PHP"
+                                }
+                            },
+                            "type": "object"
+                        }
                     },
                     "distance_km": {
                         "description": "Only when searching near lat/lng.",

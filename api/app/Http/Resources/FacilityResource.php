@@ -30,6 +30,8 @@ class FacilityResource extends JsonResource
 
             // ?mine=1 only: { role: owner|staff, permissions: [slugs] }.
             'membership' => $this->whenHas('membership'),
+            // Search with a time range only: courts free for the whole range.
+            'available_courts' => $this->whenHas('available_courts'),
             // Search with lat/lng only.
             'distance_km' => $this->whenHas('distance_km'),
             // Search results and detail: lowest/highest hourly price, or null.

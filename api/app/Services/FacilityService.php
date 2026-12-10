@@ -31,6 +31,9 @@ class FacilityService
      * an equirectangular approximation, which is accurate well within 1%
      * at city scale and needs only arithmetic, so it runs on MySQL and SQLite.
      *
+     * With `date` + `start_time` + `end_time`, only facilities with a court
+     * free for that whole range, each with `available_courts`.
+     *
      * With `date`, availability is checked in PHP for every candidate
      * before paginating. Fine for launch volumes; cache it if it gets slow.
      */
@@ -70,9 +73,30 @@ class FacilityService
         if (!empty($filters['date'])) {
             $date = CarbonImmutable::parse($filters['date']);
             $sportId = isset($filters['sport_id']) ? (int) $filters['sport_id'] : null;
+            $timeRange = isset($filters['start_time'], $filters['end_time']);
 
             $matching = $query->get()
-                ->filter(fn (Facility $facility) => $this->availabilityService->facilityHasAvailability($facility, $date, $sportId))
+                ->filter(function (Facility $facility) use ($date, $sportId, $timeRange, $filters) {
+                    if (!$timeRange) {
+                        return $this->availabilityService->facilityHasAvailability($facility, $date, $sportId);
+                    }
+
+                    // Only facilities with a court free for the whole range,
+                    // listing those courts.
+                    $courts = $this->availabilityService->courtsFreeFor($facility, $date, $filters['start_time'], $filters['end_time'], $sportId);
+                    $facility->setAttribute('available_courts', $courts->map(fn (array $entry) => [
+                        'id' => $entry['court']->id,
+                        'name' => $entry['court']->name,
+                        'court_number' => $entry['court']->court_number,
+                        'sport' => $entry['court']->sport ? ['id' => $entry['court']->sport->id, 'name' => $entry['court']->sport->name] : null,
+                        'start_at' => $entry['slots'][0]['start_at'],
+                        'end_at' => end($entry['slots'])['end_at'],
+                        'total_price' => $entry['total'],
+                        'currency' => 'PHP',
+                    ])->all());
+
+                    return $courts->isNotEmpty();
+                })
                 ->values();
 
             $paginator = new LengthAwarePaginator(
