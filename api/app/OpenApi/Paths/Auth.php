@@ -44,9 +44,10 @@ use OpenApi\Attributes as OA;
     requestBody: new OA\RequestBody(
         required: true,
         content: new OA\JsonContent(
-            required: ['email', 'password'],
+            required: ['password'],
             properties: [
-                new OA\Property(property: 'email', type: 'string', format: 'email', example: 'customer@celestialcourts.test'),
+                new OA\Property(property: 'login', type: 'string', description: 'Email or username (staff accounts created by an owner). Send this or email.', example: 'customer@celestialcourts.test'),
+                new OA\Property(property: 'email', type: 'string', format: 'email', description: 'Older field, still accepted instead of login.'),
                 new OA\Property(property: 'password', type: 'string', format: 'password', example: 'password'),
             ],
             examples: [
@@ -66,7 +67,7 @@ use OpenApi\Attributes as OA;
                 new OA\Property(property: 'data', ref: '#/components/schemas/AuthToken'),
             ]),
         ),
-        new OA\Response(response: 401, description: 'Invalid email or password', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
+        new OA\Response(response: 401, description: 'Invalid email, username or password', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
         new OA\Response(response: 403, description: 'Account deactivated', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
         new OA\Response(ref: '#/components/responses/ValidationError', response: 422),
     ],
@@ -80,9 +81,10 @@ use OpenApi\Attributes as OA;
     requestBody: new OA\RequestBody(
         required: true,
         content: new OA\JsonContent(
-            required: ['email', 'password'],
+            required: ['password'],
             properties: [
-                new OA\Property(property: 'email', type: 'string', format: 'email', example: 'owner@celestialcourts.test'),
+                new OA\Property(property: 'login', type: 'string', description: 'Email or username (staff accounts created by an owner). Send this or email.', example: 'owner@celestialcourts.test'),
+                new OA\Property(property: 'email', type: 'string', format: 'email', description: 'Older field, still accepted instead of login.'),
                 new OA\Property(property: 'password', type: 'string', format: 'password', example: 'password'),
             ],
         ),
@@ -96,7 +98,7 @@ use OpenApi\Attributes as OA;
                 new OA\Property(property: 'data', ref: '#/components/schemas/AuthToken'),
             ]),
         ),
-        new OA\Response(response: 401, description: 'Invalid email or password', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
+        new OA\Response(response: 401, description: 'Invalid email, username or password', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
         new OA\Response(response: 403, description: 'Account deactivated, or not an owner or staff member', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
         new OA\Response(ref: '#/components/responses/ValidationError', response: 422),
     ],

@@ -148,7 +148,7 @@ export default function FacilityScreen() {
               • {line}
             </Text>
           ))}
-          <Text style={font.small}>Unconfirmed holds can always be cancelled. Pay at the venue.</Text>
+          <Text style={font.small}>Pay online when you book: GCash, Maya, QR Ph or card. Unpaid bookings can always be cancelled.</Text>
         </Card>
       </Screen>
       <PhotoViewer state={viewer} onClose={() => setViewer(null)} />

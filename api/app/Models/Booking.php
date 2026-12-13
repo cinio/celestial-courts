@@ -23,6 +23,7 @@ class Booking extends Model
 
     protected $fillable = [
         'booking_number',
+        'series_id',
         'user_id',
         'booked_by',
         'guest_name',
@@ -89,6 +90,32 @@ class Booking extends Model
     public function cancellationPolicy(): BelongsTo
     {
         return $this->belongsTo(CancellationPolicy::class);
+    }
+
+    /** The latest online payment for this booking on its own. */
+    public function payment(): HasOne
+    {
+        return $this->hasOne(Payment::class)->latestOfMany();
+    }
+
+    /** The latest online payment for this booking's weekly series (all weeks at once). */
+    public function seriesPayment(): HasOne
+    {
+        return $this->hasOne(Payment::class, 'series_id', 'series_id')->latestOfMany();
+    }
+
+    /** What paid (or is to pay) for this booking: its own payment (one booking, or a week paid at the desk), else its series'. */
+    public function currentPayment(): ?Payment
+    {
+        return $this->payment ?? ($this->series_id ? $this->seriesPayment : null);
+    }
+
+    /**
+     * The weekly series this booking belongs to, if any.
+     */
+    public function series(): BelongsTo
+    {
+        return $this->belongsTo(BookingSeries::class, 'series_id');
     }
 
     public function checkin(): HasOne

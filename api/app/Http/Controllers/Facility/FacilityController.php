@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Facility;
 
 use App\Helpers\ApiResponse;
+use App\Services\ActivityLogger;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FacilityController\SearchRequest;
 use App\Http\Requests\FacilityController\StoreRequest;
@@ -11,12 +12,26 @@ use App\Http\Resources\FacilityResource;
 use App\Models\Facility;
 use App\Services\FacilityService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class FacilityController extends Controller
 {
     public function __construct(
         protected FacilityService $facilityService,
     ) {
+    }
+
+    /**
+     * Cities with facilities, for the area filter on search.
+     */
+    public function cities(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        return ApiResponse::success(
+            'Cities retrieved successfully.',
+            $this->facilityService->cities($user->seesOnlyOwnFacilities() ? $user : null),
+        );
     }
 
     /**
@@ -33,10 +48,16 @@ class FacilityController extends Controller
         }
 
         $filters = $request->validated();
+        $user = $request->user();
 
         return ApiResponse::paginated(
             'Facilities retrieved successfully.',
-            $this->facilityService->search($filters, (int) ($filters['per_page'] ?? 20), (int) ($filters['page'] ?? 1)),
+            $this->facilityService->search(
+                $filters,
+                (int) ($filters['per_page'] ?? 20),
+                (int) ($filters['page'] ?? 1),
+                $user->seesOnlyOwnFacilities() ? $user : null,
+            ),
             FacilityResource::class,
         );
     }
@@ -53,6 +74,8 @@ class FacilityController extends Controller
 
     public function show(Facility $facility): JsonResponse
     {
+        $this->authorize('view', $facility);
+
         return ApiResponse::success(
             'Facility retrieved successfully.',
             new FacilityResource($this->facilityService->loadDetails($facility)),
@@ -62,6 +85,7 @@ class FacilityController extends Controller
     public function update(UpdateRequest $request, Facility $facility): JsonResponse
     {
         $facility = $this->facilityService->update($facility, $request->validated());
+        ActivityLogger::record($facility, 'facility.updated', 'Changed the facility details', $facility, ['fields' => array_keys($request->validated())]);
 
         return ApiResponse::success('Facility updated successfully.', new FacilityResource($facility));
     }

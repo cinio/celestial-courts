@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,6 +38,25 @@ class Facility extends Model
         'is_active' => 'boolean',
         'deleted_at' => 'datetime',
     ];
+
+    /**
+     * Facilities $user owns or works at (an active staff membership).
+     */
+    public function scopeRunBy(Builder $query, User $user): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->where('owner_id', $user->id)
+            ->orWhereHas('staff', fn (Builder $staff) => $staff->where('user_id', $user->id)->where('is_active', true)));
+    }
+
+    /**
+     * Whether $user owns or works at this facility.
+     */
+    public function isRunBy(User $user): bool
+    {
+        return (int) $this->owner_id === (int) $user->id
+            || $this->staff()->where('user_id', $user->id)->where('is_active', true)->exists();
+    }
 
     public function owner(): BelongsTo
     {

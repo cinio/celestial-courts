@@ -62,6 +62,32 @@ class FacilitySearchTest extends TestCase
         $this->assertSame([], $this->names("?sport_id={$tennis->id}&city=Cebu%20City"));
     }
 
+    public function test_search_text_matches_the_area_city_and_province(): void
+    {
+        Facility::factory()->create(['name' => 'MetroSports', 'address' => 'Salinas Drive, Lahug', 'city' => 'Cebu City', 'province' => 'Cebu']);
+        Facility::factory()->create(['name' => 'Ace Club', 'address' => 'Ayala Ave', 'city' => 'Makati', 'province' => 'Metro Manila']);
+        Facility::factory()->create(['name' => 'Hidden Lahug Courts', 'address' => 'Lahug', 'city' => 'Cebu City', 'is_active' => false]);
+
+        $this->assertSame(['MetroSports'], $this->names('?q=lahug'));
+        $this->assertSame(['Ace Club'], $this->names('?q=makati'));
+        $this->assertSame(['Ace Club'], $this->names('?q=metro%20manila'));
+        $this->assertSame(['MetroSports'], $this->names('?q=metro&city=Cebu%20City'));
+    }
+
+    public function test_cities_list_where_facilities_are(): void
+    {
+        Facility::factory()->count(2)->create(['city' => 'Cebu City', 'province' => 'Cebu']);
+        Facility::factory()->create(['city' => 'Makati', 'province' => 'Metro Manila']);
+        Facility::factory()->create(['city' => 'Davao City', 'is_active' => false]);
+
+        $this->getJson('/api/facilities/cities')
+            ->assertOk()
+            ->assertJsonPath('data', [
+                ['city' => 'Cebu City', 'province' => 'Cebu', 'facilities_count' => 2],
+                ['city' => 'Makati', 'province' => 'Metro Manila', 'facilities_count' => 1],
+            ]);
+    }
+
     public function test_search_near_a_point_sorts_by_distance(): void
     {
         // Around Makati (14.5547, 121.0244).

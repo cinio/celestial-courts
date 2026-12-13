@@ -13,10 +13,11 @@ use App\Models\User;
  * Owner only:      update (details, images, amenities), delete, manageStaff
  * Owner or staff with the matching permission:
  *   manageCourts     courts
- *   manageSchedules  operating hours, court schedule rules, court blocks
+ *   manageSchedules  court schedule rules, court blocks
+ *   manageHours      operating hours           (owner only)
  *   managePricing    court pricing rules, cancellation policies
- *   manageBookings   manual bookings, cancelling customers' bookings
- *   checkIn          check-in, no-shows       (manage-bookings or check-in)
+ *   manageBookings   bookings for customer accounts, cancelling customers' bookings
+ *   checkIn          check-in, no-shows, walk-in bookings (manage-bookings or check-in)
  *   viewBookings     the facility's bookings  (manage-bookings or check-in)
  */
 class FacilityPolicy
@@ -26,9 +27,13 @@ class FacilityPolicy
         return true;
     }
 
+    /**
+     * Everyone can see a facility, except that owners and staff only see
+     * the ones they own or work at.
+     */
     public function view(User $user, Facility $facility): bool
     {
-        return true;
+        return !$user->seesOnlyOwnFacilities() || $facility->isRunBy($user);
     }
 
     public function update(User $user, Facility $facility): bool
@@ -46,6 +51,19 @@ class FacilityPolicy
         return $this->owns($user, $facility);
     }
 
+    /**
+     * Reports and the staff activity log are for the owner (and admins).
+     */
+    public function viewReports(User $user, Facility $facility): bool
+    {
+        return $this->owns($user, $facility);
+    }
+
+    public function viewActivity(User $user, Facility $facility): bool
+    {
+        return $this->owns($user, $facility);
+    }
+
     public function manageCourts(User $user, Facility $facility): bool
     {
         return $this->owns($user, $facility)
@@ -56,6 +74,14 @@ class FacilityPolicy
     {
         return $this->owns($user, $facility)
             || $this->staffCan($user, $facility, StaffPermission::ManageSchedules);
+    }
+
+    /**
+     * Opening hours: the owner only (admins pass Gate::before).
+     */
+    public function manageHours(User $user, Facility $facility): bool
+    {
+        return $this->owns($user, $facility);
     }
 
     public function managePricing(User $user, Facility $facility): bool

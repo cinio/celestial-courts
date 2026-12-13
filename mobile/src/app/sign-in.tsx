@@ -9,15 +9,44 @@ import { useAuth } from '@/lib/auth';
 import { colors, font, spacing } from '@/lib/theme';
 
 // Seeded demo accounts (php artisan db:seed), shown in development builds only.
-const DEMO_ACCOUNTS = [
-  { label: 'Customer', email: 'customer@celestialcourts.test' },
-  { label: 'Owner', email: 'owner@celestialcourts.test' },
-  { label: 'Staff', email: 'staff@celestialcourts.test' },
+// Owners come from DatabaseSeeder and CebuTestDataSeeder (see the README).
+type DemoAccount = { label: string; login: string; note?: string };
+
+const DEMO_GROUPS: { title: string; accounts: DemoAccount[] }[] = [
+  {
+    title: 'People',
+    accounts: [
+      { label: 'Customer', login: 'customer@celestialcourts.test', note: 'Has bookings and two weekly bookings' },
+      { label: 'Admin', login: 'admin@celestialcourts.test', note: 'Manages the platform on the admin website' },
+    ],
+  },
+  {
+    title: 'Owners',
+    accounts: [
+      { label: 'Demo owner', login: 'owner@celestialcourts.test', note: 'Celestial Sports Center, Celestial Pickleball Arena, Pickle Pop Cebu' },
+      { label: 'Ramon', login: 'ramon.owner@celestialcourts.test', note: 'MetroSports Center, City Sports Club Cebu, The Courts of Cebu, The Paddle House' },
+      { label: 'Liza', login: 'liza.owner@celestialcourts.test', note: 'CentCom Badminton Court, Homecourt Cebu, 88th Pickleclub, Superior Pickleball Court' },
+    ],
+  },
+  {
+    title: 'Staff',
+    accounts: [
+      { label: 'Staff (demo)', login: 'staff@celestialcourts.test', note: 'Celestial Sports Center: schedules and check-in' },
+      { label: 'Front desk (demo)', login: 'frontdesk', note: 'Celestial Sports Center: bookings and check-in' },
+      { label: 'Coach (demo)', login: 'demo.coach', note: 'Pickle Pop Cebu: bookings, check-in, schedules' },
+      { label: 'Ramon’s desk', login: 'ramon.desk', note: 'MetroSports Center: bookings and check-in' },
+      { label: 'Ramon’s ops', login: 'ramon.ops', note: 'Moves between all of Ramon’s venues: schedules, courts, prices, check-in' },
+      { label: 'Liza’s desk', login: 'liza.desk', note: 'CentCom Badminton Court: check-in and walk-ins' },
+      { label: 'Liza’s manager', login: 'liza.manager', note: 'Moves between all of Liza’s venues: everything but staff and hours' },
+    ],
+  },
 ];
+
+const DEMO_ACCOUNTS = DEMO_GROUPS.flatMap((group) => group.accounts);
 
 export default function SignInScreen() {
   const { signIn } = useAuth();
-  const [email, setEmail] = useState('');
+  const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -27,7 +56,7 @@ export default function SignInScreen() {
     setError(null);
 
     try {
-      await signIn(email.trim(), password);
+      await signIn(login.trim(), password);
     } catch (e) {
       setError(e);
       setSubmitting(false);
@@ -35,6 +64,7 @@ export default function SignInScreen() {
   };
 
   const errors = fieldErrors(error);
+  const selectedDemo = DEMO_ACCOUNTS.find((account) => account.login === login);
 
   return (
     <SafeAreaView style={styles.flex}>
@@ -48,14 +78,15 @@ export default function SignInScreen() {
           <Notice message={error && !Object.keys(errors).length ? errorMessage(error) : null} />
 
           <TextField
-            label="Email"
-            value={email}
-            onChangeText={setEmail}
+            label="Email or username"
+            value={login}
+            onChangeText={setLogin}
             autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            textContentType="emailAddress"
-            error={errors.email}
+            autoCorrect={false}
+            autoComplete="username"
+            textContentType="username"
+            hint="Staff accounts made by your facility owner use a username."
+            error={errors.login ?? errors.email}
           />
           <TextField
             label="Password"
@@ -68,7 +99,7 @@ export default function SignInScreen() {
             onSubmitEditing={submit}
           />
 
-          <Button title="Sign in" onPress={submit} loading={submitting} disabled={!email || !password} />
+          <Button title="Sign in" onPress={submit} loading={submitting} disabled={!login || !password} />
 
           <View style={styles.footer}>
             <Text style={font.small}>New here? </Text>
@@ -80,19 +111,25 @@ export default function SignInScreen() {
           {__DEV__ ? (
             <View style={styles.demo}>
               <Text style={font.small}>Demo accounts (password: password)</Text>
-              <ChipRow>
-                {DEMO_ACCOUNTS.map((account) => (
-                  <Chip
-                    key={account.email}
-                    label={account.label}
-                    selected={email === account.email}
-                    onPress={() => {
-                      setEmail(account.email);
-                      setPassword('password');
-                    }}
-                  />
-                ))}
-              </ChipRow>
+              {DEMO_GROUPS.map((group) => (
+                <View key={group.title}>
+                  <Text style={styles.demoGroup}>{group.title}</Text>
+                  <ChipRow>
+                    {group.accounts.map((account) => (
+                      <Chip
+                        key={account.login}
+                        label={account.label}
+                        selected={login === account.login}
+                        onPress={() => {
+                          setLogin(account.login);
+                          setPassword('password');
+                        }}
+                      />
+                    ))}
+                  </ChipRow>
+                </View>
+              ))}
+              {selectedDemo?.note ? <Text style={font.small}>{selectedDemo.note}</Text> : null}
             </View>
           ) : null}
         </Screen>
@@ -108,4 +145,5 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', justifyContent: 'center', marginTop: spacing.sm },
   link: { color: colors.primary, fontWeight: '600', fontSize: 13 },
   demo: { marginTop: spacing.xl, gap: spacing.xs },
+  demoGroup: { fontSize: 12, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', marginTop: spacing.xs },
 });

@@ -14,6 +14,7 @@ class CourtBlock extends Model
 
     protected $fillable = [
         'court_id',
+        'series_id',
         'created_by',
         'start_at',
         'end_at',

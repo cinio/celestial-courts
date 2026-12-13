@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
+import { Alert } from '@/lib/alert';
 import { Button, Notice, Screen, TextField } from '@/components/ui';
 import { api, errorMessage, fieldErrors } from '@/lib/api';
 

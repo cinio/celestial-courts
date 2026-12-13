@@ -12,7 +12,8 @@ class UpdateRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('manageSchedules', $this->route('facility'));
+        // Opening hours are the owner's call, not staff's.
+        return $this->user()->can('manageHours', $this->route('facility'));
     }
 
     public function rules(): array

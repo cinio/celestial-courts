@@ -24,9 +24,33 @@ class FacilityService
     }
 
     /**
+     * The cities that have facilities the user can find, with how many, for
+     * picking an area. Customers see active facilities; owners and staff
+     * their own.
+     *
+     * @return Collection<int, array{city: string, province: ?string, facilities_count: int}>
+     */
+    public function cities(?User $member = null): Collection
+    {
+        return $this->facilityRepository->query()
+            ->when($member, fn (Builder $q) => $q->runBy($member), fn (Builder $q) => $q->where('is_active', true))
+            ->selectRaw('city, MIN(province) as province, COUNT(*) as facilities_count')
+            ->groupBy('city')
+            ->orderByDesc('facilities_count')
+            ->orderBy('city')
+            ->get()
+            ->map(fn (Facility $row) => [
+                'city' => $row->city,
+                'province' => $row->province,
+                'facilities_count' => (int) $row->facilities_count,
+            ])
+            ->values();
+    }
+
+    /**
      * Customer search over active facilities.
      *
-     * Filters: q (name), city, sport_id, lat + lng (+ radius_km), date (has
+     * Filters: q (name, address, city or province), city, sport_id, lat + lng (+ radius_km), date (has
      * at least one free slot that day, for sport_id if given). Distance uses
      * an equirectangular approximation, which is accurate well within 1%
      * at city scale and needs only arithmetic, so it runs on MySQL and SQLite.
@@ -36,13 +60,20 @@ class FacilityService
      *
      * With `date`, availability is checked in PHP for every candidate
      * before paginating. Fine for launch volumes; cache it if it gets slow.
+     *
+     * With $member, only the facilities they own or work at, hidden ones included.
      */
-    public function search(array $filters, int $perPage, int $page): LengthAwarePaginator
+    public function search(array $filters, int $perPage, int $page, ?User $member = null): LengthAwarePaginator
     {
         $query = $this->facilityRepository->query()
             ->with('coverImage')
-            ->where('is_active', true)
-            ->when($filters['q'] ?? null, fn (Builder $q, $term) => $q->where('name', 'like', '%' . $term . '%'))
+            ->when($member, fn (Builder $q) => $q->runBy($member), fn (Builder $q) => $q->where('is_active', true))
+            // Name, or where it is: street or area (in the address), city or province.
+            ->when($filters['q'] ?? null, fn (Builder $q, $term) => $q->where(fn (Builder $match) => $match
+                ->where('name', 'like', '%' . $term . '%')
+                ->orWhere('address', 'like', '%' . $term . '%')
+                ->orWhere('city', 'like', '%' . $term . '%')
+                ->orWhere('province', 'like', '%' . $term . '%')))
             ->when($filters['city'] ?? null, fn (Builder $q, $city) => $q->where('city', $city))
             ->when($filters['sport_id'] ?? null, fn (Builder $q, $sportId) => $q->whereHas(
                 'courts',

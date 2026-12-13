@@ -1,13 +1,16 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { BookingCard } from '@/components/BookingCard';
-import { Button, Chip, ChipRow, EmptyState, ErrorView, LoadingView } from '@/components/ui';
+import { ManagedBookings } from '@/components/ManagedBookings';
+import { seesOnlyOwnFacilities, useAuth } from '@/lib/auth';
+import { Button, Card, Chip, ChipRow, EmptyState, ErrorView, LoadingView, SectionTitle } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
-import { spacing } from '@/lib/theme';
-import type { Booking } from '@/lib/types';
+import { formatDate, formatTime, formatTimeRange, peso, WEEKDAYS } from '@/lib/format';
+import { font, spacing } from '@/lib/theme';
+import type { Booking, BookingSeries } from '@/lib/types';
 
 const SCOPES = [
   { value: 'upcoming', label: 'Upcoming' },
@@ -17,7 +20,14 @@ const SCOPES = [
 
 type Scope = (typeof SCOPES)[number]['value'];
 
-export default function BookingsScreen() {
+/** Customers see their own bookings; owners and staff see customers' bookings at their venues. */
+export default function BookingsTab() {
+  const { user } = useAuth();
+
+  return seesOnlyOwnFacilities(user) ? <ManagedBookings /> : <MyBookings />;
+}
+
+function MyBookings() {
   const [scope, setScope] = useState<Scope>('upcoming');
 
   const bookings = useInfiniteQuery({
@@ -27,13 +37,22 @@ export default function BookingsScreen() {
     getNextPageParam: (last) => (last.meta && last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined),
   });
 
+  const series = useQuery({
+    queryKey: ['booking-series'],
+    queryFn: async () => (await api.get<BookingSeries[]>('/booking-series')).data,
+  });
+
   // Statuses change elsewhere (confirm, cancel, check-in): refresh on return.
   const { refetch } = bookings;
+  const { refetch: refetchSeries } = series;
   useFocusEffect(
     useCallback(() => {
       refetch();
-    }, [refetch]),
+      refetchSeries();
+    }, [refetch, refetchSeries]),
   );
+
+  const running = (series.data ?? []).filter((s) => s.status === 'active' && s.upcoming_weeks > 0);
 
   const items = bookings.data?.pages.flatMap((page) => page.data) ?? [];
 
@@ -44,6 +63,26 @@ export default function BookingsScreen() {
           <Chip key={s.value} label={s.label} selected={scope === s.value} onPress={() => setScope(s.value)} />
         ))}
       </ChipRow>
+      {scope === 'upcoming' && running.length ? (
+        <View style={styles.weekly}>
+          <SectionTitle>Weekly</SectionTitle>
+          {running.map((s) => (
+            <Card key={s.id} onPress={() => router.push(`/weekly/${s.id}`)}>
+              <Text style={font.heading}>
+                {WEEKDAYS[s.day_of_week]}s, {formatTimeRange(s.start_time, s.end_time)}
+              </Text>
+              <Text style={font.small}>
+                {s.facility?.name} · {s.court?.name}
+              </Text>
+              <Text style={font.small}>
+                {s.upcoming_weeks} {s.upcoming_weeks === 1 ? 'week' : 'weeks'} left
+                {s.next_start_at ? ` · next ${formatDate(s.next_start_at.slice(0, 10))} ${formatTime(s.next_start_at)}` : ''} · {peso(s.per_week_total)} a week
+              </Text>
+            </Card>
+          ))}
+          <SectionTitle>All bookings</SectionTitle>
+        </View>
+      ) : null}
     </View>
   );
 
@@ -95,6 +134,7 @@ export default function BookingsScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { padding: spacing.lg, paddingBottom: spacing.sm },
+  weekly: { gap: spacing.md, marginTop: spacing.md },
   list: { paddingBottom: spacing.xxl },
   item: { paddingHorizontal: spacing.lg },
   separator: { height: spacing.md },

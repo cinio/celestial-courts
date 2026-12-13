@@ -31,13 +31,20 @@
       "expo-splash-screen",
       "expo-font",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Celestial Courts uses your location to find courts near you."
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "Celestial Courts uses your photos so you can add pictures of your facility and its courts.",
           "cameraPermission": false,
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true

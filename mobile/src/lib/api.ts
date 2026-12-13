@@ -112,6 +112,15 @@ export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
+/**
+ * True when a booking failed because the time was taken in the meantime:
+ * a 409 race, or a 422 on the time itself. Other refusals (too many
+ * unconfirmed holds, too far ahead…) have their own message.
+ */
+export function isSlotTaken(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 409 || (error.status === 422 && !!error.errors.start_at));
+}
+
 /** The first message per field from a 422, for showing under inputs. */
 export function fieldErrors(error: unknown): Record<string, string> {
   if (!(error instanceof ApiError)) {

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Support\LocalTime;
+use App\Services\PaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -16,6 +17,8 @@ class BookingResource extends JsonResource
         return [
             'id' => $this->id,
             'booking_number' => $this->booking_number,
+            // Set when this is one week of a weekly booking.
+            'series_id' => $this->series_id,
             'status' => $this->status->value,
 
             'facility' => $this->whenLoaded('facility', fn () => ['id' => $this->facility->id, 'name' => $this->facility->name]),
@@ -39,9 +42,10 @@ class BookingResource extends JsonResource
             'discount' => $this->discount,
             'total_amount' => $this->total_amount,
             'currency' => $this->currency,
-            'payment' => 'pay_at_venue',
+            // Online payment (or cash at the desk), null when there is none yet.
+            'payment' => $this->paymentSummary(),
 
-            // Pending only: confirm before this instant (ISO 8601, UTC).
+            // Pending only: pay before this instant (ISO 8601, UTC), or it is let go.
             'hold_expires_at' => $this->hold_expires_at?->toISOString(),
 
             'customer' => $this->user_id
@@ -66,6 +70,30 @@ class BookingResource extends JsonResource
             'refund_percentage' => $this->refund_percentage !== null ? (float) $this->refund_percentage : null,
             'notes' => $this->notes,
             'created_at' => $this->created_at?->toISOString(),
+        ];
+    }
+
+    /**
+     * @return array{id: int, status: string, status_label: string, method: ?string, at_the_desk: bool, amount: string, refunded_amount: string, for_weekly_booking: bool}|null
+     */
+    private function paymentSummary(): ?array
+    {
+        $payment = $this->resource->currentPayment();
+
+        if (!$payment) {
+            return null;
+        }
+
+        return [
+            'id' => $payment->id,
+            'status' => $payment->status->value,
+            'status_label' => $payment->status->label(),
+            'method' => $payment->payment_method,
+            'at_the_desk' => $payment->provider === PaymentService::AT_THE_DESK,
+            'amount' => $payment->amount,
+            'refunded_amount' => $payment->refunded_amount,
+            // Paid together with the other weeks of a weekly booking.
+            'for_weekly_booking' => $payment->series_id !== null,
         ];
     }
 }

@@ -44,22 +44,25 @@ class BookingController extends Controller
     }
 
     /**
-     * Hold the slots. The customer must confirm within hold_minutes.
+     * Hold the slots; the customer pays (POST /bookings/{id}/pay) within
+     * hold_minutes to confirm them.
      */
     public function store(StoreRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $court = Court::with('facility')->findOrFail($data['court_id']);
+        $this->authorize('view', $court->facility);
 
         $booking = $this->bookingService->hold(
             $request->user(),
-            Court::findOrFail($data['court_id']),
+            $court,
             $data['start_at'],
             $data['end_at'],
             $data['notes'] ?? null,
         );
 
         return ApiResponse::success(
-            'Slots held. Confirm the booking before the hold expires.',
+            'Slots held. Pay online before hold_expires_at to confirm the booking.',
             new BookingResource($booking->load(self::RELATIONS)),
             201,
         );
@@ -72,11 +75,11 @@ class BookingController extends Controller
         return ApiResponse::success('Booking retrieved successfully.', new BookingResource($booking->load(self::RELATIONS)));
     }
 
-    public function confirm(Booking $booking): JsonResponse
+    public function confirm(Request $request, Booking $booking): JsonResponse
     {
         $this->authorize('confirm', $booking);
 
-        $booking = $this->bookingService->confirm($booking);
+        $booking = $this->bookingService->confirm($booking, $request->user());
 
         return ApiResponse::success('Booking confirmed. Pay at the venue.', new BookingResource($booking->load(self::RELATIONS)));
     }
@@ -103,11 +106,11 @@ class BookingController extends Controller
         return ApiResponse::success('Checked in.', new BookingResource($booking->load(self::RELATIONS)));
     }
 
-    public function noShow(Booking $booking): JsonResponse
+    public function noShow(Request $request, Booking $booking): JsonResponse
     {
         $this->authorize('markNoShow', $booking);
 
-        $booking = $this->bookingService->markNoShow($booking);
+        $booking = $this->bookingService->markNoShow($booking, $request->user());
 
         return ApiResponse::success('Marked as a no-show.', new BookingResource($booking->load(self::RELATIONS)));
     }

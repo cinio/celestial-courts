@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Facility;
 use App\Enums\StaffPermission;
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\FacilityStaffController\ResetPasswordRequest;
 use App\Http\Requests\FacilityStaffController\StoreRequest;
 use App\Http\Requests\FacilityStaffController\UpdateRequest;
 use App\Http\Resources\FacilityStaffResource;
@@ -61,7 +62,7 @@ class FacilityStaffController extends Controller
 
         return ApiResponse::success(
             'Staff member retrieved successfully.',
-            new FacilityStaffResource($staff->load(['user', 'permissions'])),
+            new FacilityStaffResource($staff->load(['user', 'permissions', 'facility'])),
         );
     }
 
@@ -70,6 +71,17 @@ class FacilityStaffController extends Controller
         $staff = $this->facilityStaffService->update($staff, $request->validated());
 
         return ApiResponse::success('Staff member updated successfully.', new FacilityStaffResource($staff));
+    }
+
+    /**
+     * PUT /facilities/{facility}/staff/{staff}/password: set a new password on a
+     * staff account the owner created. Signs that account out everywhere.
+     */
+    public function resetPassword(ResetPasswordRequest $request, Facility $facility, FacilityStaff $staff): JsonResponse
+    {
+        $this->facilityStaffService->resetPassword($staff, $request->validated('password'), $request->user());
+
+        return ApiResponse::success('Password reset successfully.');
     }
 
     public function destroy(Facility $facility, FacilityStaff $staff): JsonResponse

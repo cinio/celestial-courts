@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Alert } from '@/lib/alert';
 import { PhotoViewer, type ViewerState } from '@/components/PhotoViewer';
 import { Button, Card, EmptyState, ErrorView, LoadingView, Notice, Screen } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';

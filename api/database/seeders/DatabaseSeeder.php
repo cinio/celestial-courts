@@ -140,6 +140,25 @@ class DatabaseSeeder extends Seeder
             ['position' => 'Front desk', 'is_active' => true],
         );
         $membership->syncPermissions([StaffPermission::ManageSchedules, StaffPermission::CheckIn]);
+
+        // A front-desk account the owner created in the app: no email, signs in
+        // with the username "frontdesk" (password: "password").
+        $frontDesk = User::firstOrCreate(['username' => 'frontdesk'], [
+            'name' => 'Front Desk',
+            'password' => 'password',
+        ]);
+        $frontDesk->forceFill(['created_by' => $owner->id, 'is_active' => true])->save();
+        $frontDesk->assignRole(UserRole::FacilityStaff);
+
+        $frontDeskMembership = FacilityStaff::firstOrCreate(
+            ['facility_id' => $sportsCenter->id, 'user_id' => $frontDesk->id],
+            ['position' => 'Front desk', 'is_active' => true],
+        );
+        $frontDeskMembership->syncPermissions([StaffPermission::ManageBookings, StaffPermission::CheckIn]);
+
+        // Cebu venues for the other two test owners, then bookings, blocks,
+        // weekly bookings, staff and activity for every feature.
+        $this->call([CebuTestDataSeeder::class, DemoActivitySeeder::class]);
     }
 
     private function price(Court $court, string $name, ?int $day, ?string $start, ?string $end, string $price): void

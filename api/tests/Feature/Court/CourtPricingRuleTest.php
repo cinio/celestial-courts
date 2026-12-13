@@ -113,8 +113,28 @@ class CourtPricingRuleTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.price', '320.00');
 
-        $this->putJson("/api/courts/{$court->id}/pricing-rules/{$saturday->id}", ['name' => 'Now a base', 'price' => 400])
-            ->assertUnprocessable();
+        // Fields not sent keep their values: still a Saturday price, no clash.
+        $this->putJson("/api/courts/{$court->id}/pricing-rules/{$saturday->id}", ['name' => 'Saturday rate', 'price' => 420])
+            ->assertOk()
+            ->assertJsonPath('data.day_of_week', 6);
+
+        // Made every day, it clashes with the base price.
+        $this->putJson("/api/courts/{$court->id}/pricing-rules/{$saturday->id}", ['day_of_week' => null])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('start_time');
+    }
+
+    public function test_partial_updates_change_only_what_is_sent(): void
+    {
+        $court = $this->ownCourt();
+        CourtPricingRule::factory()->for($court)->create(['name' => 'Base price']);
+        $evening = CourtPricingRule::factory()->for($court)->create(['name' => 'Evening', 'start_time' => '18:00', 'end_time' => '22:00', 'price' => '450.00']);
+        $url = "/api/courts/{$court->id}/pricing-rules/{$evening->id}";
+
+        $this->putJson($url, ['price' => 500])->assertOk()->assertJsonPath('data.price', '500.00')->assertJsonPath('data.start_time', '18:00');
+        $this->putJson($url, ['is_active' => false])->assertOk()->assertJsonPath('data.is_active', false)->assertJsonPath('data.name', 'Evening');
+        $this->putJson($url, ['start_time' => '17:00', 'end_time' => '21:00'])->assertOk()->assertJsonPath('data.start_time', '17:00');
+        $this->putJson($url, ['name' => ''])->assertJsonValidationErrors('name');
     }
 
     public function test_owner_can_delete_a_rule(): void

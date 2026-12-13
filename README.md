@@ -5,8 +5,9 @@ sports facilities, while giving facility owners tools to manage courts,
 schedules, pricing, and bookings.
 
 > **Project status:** Phases 1–4 built: the API (search, availability,
-> booking with pay-at-venue) and the iOS/Android app for customers, owners
-> and staff. Store builds and online payments are next.
+> booking with online payment) and the iOS/Android app for customers, owners
+> and staff. Online payments run on a test checkout until PayMongo keys are
+> added; store builds are next.
 > See [docs/ROADMAP.md](docs/ROADMAP.md) for progress and phases.
 
 ## Table of Contents
@@ -78,9 +79,9 @@ All of this is in the API (see Swagger). The mobile app covers everything below 
 
 | Who | Built | Not yet |
 | --- | --- | --- |
-| Customer | Register, log in, profile and password; search facilities by name, city, sport, distance and date, or by a time range (e.g. 5–8 PM) to list the courts free for all of it; facility detail with photos, courts and their photos, amenities, hours, price range and cancellation policy (photos open full screen); court availability; book (10-minute hold, then confirm and pay at the venue); booking history; cancel with a refund per the policy | Online payment (GCash, QR Ph), reviews |
-| Facility owner | Facilities and their photo galleries; courts, each with a photo; amenities; operating hours; schedule rules; court blocks; pricing rules; cancellation policies; staff with per-facility permissions; booking list, manual bookings, check-in, no-shows. In the app: facility details, photos, courts and court photos, opening hours, prices and the day's bookings (the rest is API-only for now) | Revenue summaries, withdrawals, payout info |
-| Facility staff | Whatever the owner grants: `manage-courts`, `manage-schedules`, `manage-pricing`, `manage-bookings`, `check-in` | |
+| Customer | Register, log in, profile and password; search facilities by name or area (street, barangay, city), a city, **near me** or **near a place** they type, like "IT Park" (within 10 km, nearest first; places come from OpenStreetMap), sport and date, or by a time range (e.g. 5–8 PM) to list the courts free for all of it; facility detail with photos, courts and their photos, amenities, hours, price range and cancellation policy (photos open full screen); court availability; book and **pay online** (GCash, Maya, QR Ph, card through PayMongo; the time is held for 15 minutes while they pay, and paying confirms it); **weekly bookings** (same court and time for 2–8 weeks, previewed first, all weeks paid upfront in one payment, cancel one week or all those left); booking history; cancel with an automatic refund per the policy | Reviews |
+| Facility owner | Facilities (map position filled in from the address) and their photo galleries; courts, each with a photo; amenities; operating hours; schedule rules; pricing rules; cancellation policies; staff (create, edit, enable/disable, reset password, remove) with per-facility permissions; booking list with how each booking was paid, manual bookings (paid at the desk), "paid at the desk" for customers who pay in cash instead of online, check-in, no-shows; **block courts** once or every week for events (no payment), with booked times listed and skippable; **reports** (revenue, bookings, court use, busiest times, top customers); **activity log** of what the owner and staff did; **customer list** with each customer's bookings. All of this is in the app too, except amenities, schedule rules and cancellation policies | Withdrawals, payout info |
+| Facility staff | Only the facilities they work at, and whatever the owner grants there: `manage-courts`, `manage-schedules` (schedule rules and blocks; opening hours are the owner's only), `manage-pricing`, `manage-bookings` (book for customer accounts, confirm and cancel), `check-in` (see bookings, blocks and customers, book walk-ins, check in). Same tabs as owners: Bookings (customers' bookings), Manage, Profile | |
 | Administrator | Manage sports and the amenity catalogue; passes every ownership check | Admin endpoints for users, approvals and withdrawals |
 
 ## Technology Stack
@@ -183,6 +184,7 @@ app/
 └── Support/
 
 config/booking.php     # slot length, hold time, booking limits
+config/services.php    # geocoding (OpenStreetMap; GEOCODING_* env to change it)
 routes/
 database/
 ├── factories/
@@ -281,26 +283,69 @@ Seed roles, permissions and demo data:
 docker compose exec app php artisan db:seed
 ```
 
-The seeder adds two demo facilities (open 06:00–22:00 daily, with courts,
-prices and a cancellation policy) and one account per role. The password
-for all of them is `password`:
+The seeder fills the database with test data for every feature (it takes
+about a minute). Start over with `php artisan migrate:fresh --seed`. Every
+account's password is `password`, and development builds of the app have
+buttons on the sign-in screen that fill each one in.
 
-| Role | Email |
-| --- | --- |
-| Admin | `admin@celestialcourts.test` |
-| Facility owner | `owner@celestialcourts.test` |
-| Facility staff | `staff@celestialcourts.test` |
-| Customer | `customer@celestialcourts.test` |
+- **11 facilities across 3 owners**: the two demo facilities in Makati
+  and Taguig, plus nine real badminton and pickleball venues in Cebu City
+  (real names and addresses; courts, prices, hours and bookings are
+  invented). Each venue and court has a placeholder photo: drawings from
+  `api/database/seeders/images`, not pictures of the real venues.
+- **Five weeks of past bookings** at every facility (completed,
+  no-shows, cancellations, walk-ins, phone bookings by staff), so Reports,
+  Customers and Activity have data.
+- **The coming week**: bookings, a hold at each facility for staff to
+  confirm, and court blocks: weekly league nights, a weekend tournament,
+  maintenance blocked by staff.
+- **Weekly bookings**: the test customer has two; others have one each,
+  one is cancelled, and one has a week cancelled by the venue.
+- **Staff** for every owner, with different permissions; Liza's
+  `liza.weekend` is disabled.
 
-For more realistic test data, add nine real badminton and pickleball
-venues in Cebu City (real names and addresses; courts, prices, hours and
-bookings are invented), owned by the demo owner. Each venue and court gets
-a placeholder photo: drawings from `api/database/seeders/images`, not
-pictures of the real venues:
+| Who | Sign in with | Facilities / what they can do |
+| --- | --- | --- |
+| Admin | `admin@celestialcourts.test` | Everything; admin website at `/admin` |
+| Customer | `customer@celestialcourts.test` | Bookings and weekly bookings |
+| Owner | `owner@celestialcourts.test` | Celestial Sports Center, Celestial Pickleball Arena, Pickle Pop Cebu |
+| Owner | `ramon.owner@celestialcourts.test` | MetroSports Center, City Sports Club Cebu, The Courts of Cebu, The Paddle House |
+| Owner | `liza.owner@celestialcourts.test` | CentCom Badminton Court, Homecourt Cebu, 88th Pickleclub, Superior Pickleball Court |
+| Staff | `staff@celestialcourts.test` | Celestial Sports Center: schedules, check-in |
+| Staff | `frontdesk` | Celestial Sports Center: bookings, check-in |
+| Staff | `demo.coach` | Pickle Pop Cebu: bookings, check-in, schedules |
+| Staff | `ramon.desk` | MetroSports Center: bookings, check-in |
+| Staff | `ramon.ops` | All of Ramon's venues: schedules, courts, prices, check-in |
+| Staff | `liza.desk` | CentCom Badminton Court: check-in (and walk-ins) |
+| Staff | `liza.manager` | All of Liza's venues: bookings, check-in, schedules, courts, prices |
 
-```bash
-docker compose exec app php artisan db:seed --class=CebuTestDataSeeder
-```
+Staff accounts other than `staff@celestialcourts.test` sign in with a
+username (no email). Owners and staff only see the facilities they own or
+work at. Staff at one facility open the app straight on its day view;
+the facility list only shows for staff the owner has at several. In the app they have no Explore tab: their tabs are **Bookings**
+(what customers booked there, filterable by facility and searchable, with a
+Walk-in booking button), **Manage** and **Profile**.
+
+### Admin panel
+
+Admins manage the platform on the web at `http://localhost:8081/admin`
+(Laravel + Filament): a dashboard with platform totals and bookings per
+day, users (search, roles, activate/deactivate, reset passwords),
+facilities with their courts and staff, all bookings (read-only), and the
+sports and amenities catalogue. Only active admin accounts can sign in.
+The PHP image needs the `intl` extension for it; after pulling this
+change, rebuild with `docker compose build app queue scheduler`.
+
+### Staff accounts
+
+A facility owner adds staff in the app (Manage → facility → Staff), in
+one of two ways: create an account with a **username** and password (no
+email needed; the person signs in with the username), or add someone who
+already has an account by their email. The owner can edit and reset the
+password of accounts they created; removing such an account from the
+last facility it works at deactivates it. People who registered
+themselves keep control of their own details and password.
+
 
 ### 7. Clear cached configuration
 
@@ -330,7 +375,7 @@ Explore, Bookings and Profile; owners and staff also get a Manage tab.
 | Area | What it does |
 | --- | --- |
 | Explore | Pick a day and a time range (e.g. 5–8 PM) to see the courts free for all of it, with the total price and a one-tap hold; or search by name and sport. Results show each venue's cover photo and the free courts' photos. Facility detail with a photo gallery, courts with photos, hours, amenities, prices and the cancellation policy. Tap any photo to view it full screen: swipe between photos, pinch to zoom (iOS) |
-| Booking | Pick a day and contiguous hourly slots, hold them (10 minutes, with a countdown), confirm, pay at the venue |
+| Booking | Pick a day and contiguous hourly slots, book and pay online on the checkout page (15 minutes to pay, with a countdown); see how it was paid and what was refunded |
 | Bookings | Upcoming, past and cancelled; cancel with the refund the booking's own rules give |
 | Manage | The day's bookings with check-in, no-show and cancel; manual bookings for walk-ins or accounts; courts and court photos; facility photos (add, set the cover, delete); opening hours; prices; facility details. Buttons follow the user's staff permissions |
 | Profile | Edit profile, change password, sign out |
@@ -512,7 +557,7 @@ The full progress check and phase breakdown live in
 - [x] Phase 2 — Complete owner facility setup (amenities, blocks, pricing, cancellation, staff)
 - [x] Phase 3 — Discovery, availability & booking
 - [x] Phase 4 — Mobile app MVP (iOS & Android); store builds still to run
-- [ ] Phase 5 — Online payments (GCash, QR Ph)
+- [x] Phase 5 — Online payments (GCash, Maya, QR Ph, cards via PayMongo; test checkout until keys are added)
 - [ ] Phase 6 — Wallets, withdrawals, reviews, notifications
 - [ ] Phase 7 — Admin & production launch
 

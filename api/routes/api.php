@@ -5,7 +5,9 @@ use App\Http\Controllers\Amenity\AmenityController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Booking\AvailabilityController;
 use App\Http\Controllers\Booking\BookingController;
+use App\Http\Controllers\Booking\BookingSeriesController;
 use App\Http\Controllers\Booking\FacilityBookingController;
+use App\Http\Controllers\Booking\ManagedBookingController;
 use App\Http\Controllers\Court\CourtBlockController;
 use App\Http\Controllers\Court\CourtController;
 use App\Http\Controllers\Court\CourtImageController;
@@ -13,7 +15,14 @@ use App\Http\Controllers\Court\CourtPricingRuleController;
 use App\Http\Controllers\Court\CourtScheduleRuleController;
 use App\Http\Controllers\Facility\CancellationPolicyController;
 use App\Http\Controllers\Facility\FacilityAmenityController;
+use App\Http\Controllers\Facility\FacilityActivityController;
+use App\Http\Controllers\Facility\FacilityBlockController;
+use App\Http\Controllers\Facility\FacilityCustomerController;
+use App\Http\Controllers\Facility\FacilityReportController;
 use App\Http\Controllers\Facility\FacilityController;
+use App\Http\Controllers\Geocoding\GeocodingController;
+use App\Http\Controllers\Payment\PaymentController;
+use App\Http\Controllers\Payment\PayMongoWebhookController;
 use App\Http\Controllers\Facility\FacilityImageController;
 use App\Http\Controllers\Facility\FacilityOperatingHoursController;
 use App\Http\Controllers\Facility\FacilityStaffController;
@@ -41,6 +50,9 @@ Route::prefix('auth')->controller(AuthController::class)->group(function () {
     Route::post('/facility-owner/login', 'facilityOwnerLogin');
 });
 
+// PayMongo's webhook: signed by PayMongo, no sign-in.
+Route::post('webhooks/paymongo', PayMongoWebhookController::class)->middleware('throttle:120,1');
+
 Route::middleware('auth:sanctum')->group(function () use ($admin, $facilityOwner) {
 
     Route::prefix('auth')->controller(AuthController::class)->group(function () {
@@ -55,6 +67,8 @@ Route::middleware('auth:sanctum')->group(function () use ($admin, $facilityOwner
     Route::apiResource('sports', SportController::class)->except(['index', 'show'])->middleware($admin);
 
     // Facilities: create needs the facility-owner role, edits need ownership
+    Route::get('facilities/cities', [FacilityController::class, 'cities']);
+    Route::get('geocode', [GeocodingController::class, 'search'])->middleware('throttle:30,1');
     Route::post('facilities', [FacilityController::class, 'store'])->middleware($facilityOwner);
     Route::apiResource('facilities', FacilityController::class)->except(['store']);
 
@@ -81,6 +95,7 @@ Route::middleware('auth:sanctum')->group(function () use ($admin, $facilityOwner
 
     // Staff
     Route::get('staff-permissions', [FacilityStaffController::class, 'permissions']);
+    Route::put('facilities/{facility}/staff/{staff}/password', [FacilityStaffController::class, 'resetPassword'])->scopeBindings();
     Route::apiResource('facilities.staff', FacilityStaffController::class)->scoped();
 
     // Courts: /facilities/{facility}/courts (index, store) and /courts/{court} (show, update, destroy)
@@ -97,6 +112,9 @@ Route::middleware('auth:sanctum')->group(function () use ($admin, $facilityOwner
 
     // Court blocks and pricing rules
     Route::apiResource('courts.blocks', CourtBlockController::class)->scoped();
+    Route::get('facilities/{facility}/blocks', [FacilityBlockController::class, 'index']);
+    Route::post('facilities/{facility}/blocks', [FacilityBlockController::class, 'store']);
+    Route::delete('facilities/{facility}/blocks/{block}', [FacilityBlockController::class, 'destroy']);
     Route::apiResource('courts.pricing-rules', CourtPricingRuleController::class)->scoped();
 
     // Availability (facility-local wall-clock slots for one date)
@@ -113,6 +131,26 @@ Route::middleware('auth:sanctum')->group(function () use ($admin, $facilityOwner
         Route::post('/{booking}/check-in', 'checkIn');
         Route::post('/{booking}/no-show', 'noShow');
     });
+    // Weekly bookings: each week is a booking; preview first, cancel the rest at once
+    // Online payments (customer).
+    Route::post('bookings/{booking}/pay', [PaymentController::class, 'payBooking']);
+    Route::post('booking-series/{series}/pay', [PaymentController::class, 'paySeries']);
+    Route::get('payments/{payment}', [PaymentController::class, 'show']);
+    Route::post('payments/{payment}/refresh', [PaymentController::class, 'refresh']);
+
+    Route::controller(BookingSeriesController::class)->prefix('booking-series')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/preview', 'preview');
+        Route::post('/', 'store');
+        Route::get('/{series}', 'show');
+        Route::post('/{series}/cancel', 'cancel');
+    });
     Route::get('facilities/{facility}/bookings', [FacilityBookingController::class, 'index']);
+    // Owners' and staff's Bookings tab: customers' bookings at all the facilities they run
+    Route::get('managed-bookings', [ManagedBookingController::class, 'index'])
+        ->middleware('role:' . UserRole::FacilityOwner->value . ',' . UserRole::FacilityStaff->value);
+    Route::get('facilities/{facility}/customers', [FacilityCustomerController::class, 'index']);
+    Route::get('facilities/{facility}/reports', [FacilityReportController::class, 'show']);
+    Route::get('facilities/{facility}/activity', [FacilityActivityController::class, 'index']);
     Route::post('facilities/{facility}/bookings', [FacilityBookingController::class, 'store']);
 });

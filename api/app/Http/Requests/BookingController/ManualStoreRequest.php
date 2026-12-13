@@ -12,7 +12,9 @@ class ManualStoreRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('manageBookings', $this->route('facility'));
+        // Any front-desk staff (check-in) can book a walk-in guest; booking
+        // for a customer's account needs manage-bookings.
+        return $this->user()->can($this->filled('customer_email') ? 'manageBookings' : 'checkIn', $this->route('facility'));
     }
 
     public function rules(): array

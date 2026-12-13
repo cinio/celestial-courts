@@ -17,7 +17,9 @@ class UpdateProfileRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => [
-                'required',
+                // Staff accounts that sign in with a username may have no email.
+                Rule::requiredIf(fn () => $this->user()->username === null),
+                'nullable',
                 'email',
                 'max:255',
                 Rule::unique('users', 'email')->ignore($this->user()->id),
