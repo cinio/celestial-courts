@@ -24,7 +24,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Test data for trying the customer flow: real badminton and pickleball
- * venues in Cebu City, owned by the demo owner account.
+ * venues in Cebu City, spread across the three test owners: Ramon and
+ * Liza (four venues each) and the demo owner from DatabaseSeeder (one,
+ * besides their Makati and Taguig facilities).
  *
  *   php artisan db:seed --class=CebuTestDataSeeder
  *
@@ -45,6 +47,7 @@ class CebuTestDataSeeder extends Seeder
         // Badminton
         [
             'name' => 'MetroSports Center',
+            'owner' => 'ramon',
             'address' => 'Salinas Drive, Lahug',
             'lat' => 10.3283, 'lng' => 123.9031, // approximate
             'description' => 'Badminton courts on Salinas Drive, Lahug.',
@@ -55,6 +58,7 @@ class CebuTestDataSeeder extends Seeder
         ],
         [
             'name' => 'CentCom Badminton Court',
+            'owner' => 'liza',
             'address' => 'Apas',
             'lat' => 10.335488, 'lng' => 123.901047, // plus code 8WP2+5CV
             'description' => 'Badminton courts in Apas, near IT Park.',
@@ -65,6 +69,7 @@ class CebuTestDataSeeder extends Seeder
         ],
         [
             'name' => 'City Sports Club Cebu',
+            'owner' => 'ramon',
             'address' => 'Cardinal Rosales Ave, Cebu Business Park',
             'lat' => 10.3185, 'lng' => 123.9060, // approximate
             'description' => 'Sports club in Cebu Business Park.',
@@ -76,6 +81,7 @@ class CebuTestDataSeeder extends Seeder
         // Badminton and pickleball
         [
             'name' => 'Homecourt Cebu',
+            'owner' => 'liza',
             'address' => '2353 Santol St, Banawa',
             'lat' => 10.3070, 'lng' => 123.8770, // approximate
             'description' => 'Badminton and pickleball courts in Banawa.',
@@ -87,6 +93,7 @@ class CebuTestDataSeeder extends Seeder
         // Pickleball
         [
             'name' => 'The Courts of Cebu',
+            'owner' => 'ramon',
             'address' => 'Archbishop Reyes Ave, Banilad',
             'lat' => 10.322812, 'lng' => 123.905172, // plus code 8WF4+43F
             'description' => 'Indoor pickleball courts on Archbishop Reyes Avenue.',
@@ -97,6 +104,7 @@ class CebuTestDataSeeder extends Seeder
         ],
         [
             'name' => '88th Pickleclub',
+            'owner' => 'liza',
             'address' => 'Lot 686 Gov. M. Cuenco Ave',
             'lat' => 10.3445, 'lng' => 123.9120, // approximate
             'description' => 'Outdoor pickleball courts on Gov. M. Cuenco Avenue.',
@@ -107,6 +115,7 @@ class CebuTestDataSeeder extends Seeder
         ],
         [
             'name' => 'The Paddle House',
+            'owner' => 'ramon',
             'address' => 'Katipunan Extension, Tisa',
             'lat' => 10.2950, 'lng' => 123.8640, // approximate
             'description' => 'Covered pickleball courts in Tisa.',
@@ -117,6 +126,7 @@ class CebuTestDataSeeder extends Seeder
         ],
         [
             'name' => 'Superior Pickleball Court',
+            'owner' => 'liza',
             'address' => 'A. Miñoza St, Talamban',
             'lat' => 10.375013, 'lng' => 123.918828, // plus code 9WG9+2G4
             'description' => 'Pickleball courts in Talamban.',
@@ -127,6 +137,7 @@ class CebuTestDataSeeder extends Seeder
         ],
         [
             'name' => 'Pickle Pop Cebu',
+            'owner' => 'demo',
             'address' => '529A Natalio B. Bacalso Ave',
             'lat' => 10.2930, 'lng' => 123.8880, // approximate
             'description' => 'Covered pickleball courts on N. Bacalso Avenue. Closed on Mondays.',
@@ -138,17 +149,31 @@ class CebuTestDataSeeder extends Seeder
         ],
     ];
 
-    private const TEST_CUSTOMERS = [
+    /**
+     * The three test owners (invented people, password "password"). 'demo'
+     * is the demo owner from DatabaseSeeder, who also keeps the Makati and
+     * Taguig facilities.
+     */
+    public const TEST_OWNERS = [
+        'demo' => ['Facility Owner', 'owner@celestialcourts.test'],
+        'ramon' => ['Ramon Garcia', 'ramon.owner@celestialcourts.test'],
+        'liza' => ['Liza Fernandez', 'liza.owner@celestialcourts.test'],
+    ];
+
+    public const TEST_CUSTOMERS = [
         ['Maria Santos', 'maria.santos@example.test'],
         ['Jose Reyes', 'jose.reyes@example.test'],
         ['Ana Villanueva', 'ana.villanueva@example.test'],
+        ['Carlo Mendoza', 'carlo.mendoza@example.test'],
+        ['Bea Lim', 'bea.lim@example.test'],
+        ['Mark Dela Cruz', 'mark.delacruz@example.test'],
     ];
 
     public function run(BookingService $bookings): void
     {
         $this->call([RoleSeeder::class, PermissionSeeder::class]);
 
-        $owner = $this->user('Facility Owner', 'owner@celestialcourts.test', UserRole::FacilityOwner);
+        $owners = array_map(fn (array $o) => $this->user($o[0], $o[1], UserRole::FacilityOwner), self::TEST_OWNERS);
         $customer = $this->user('Test Customer', 'customer@celestialcourts.test', UserRole::Customer);
         $others = array_map(fn (array $c) => $this->user($c[0], $c[1], UserRole::Customer), self::TEST_CUSTOMERS);
 
@@ -162,6 +187,7 @@ class CebuTestDataSeeder extends Seeder
         $dayAfter = LocalTime::now()->addDays(2)->toDateString();
 
         foreach (self::VENUES as $index => $venue) {
+            $owner = $owners[$venue['owner']];
             $facility = $this->facility($owner, $venue);
             $facility->amenities()->syncWithoutDetaching($amenities->only($venue['amenities'])->values()->all());
             $this->hours($facility, $venue);
@@ -256,7 +282,7 @@ class CebuTestDataSeeder extends Seeder
     {
         $slug = Str::slug($venue['name']);
 
-        return Facility::firstOrCreate(['slug' => $slug], [
+        $facility = Facility::firstOrCreate(['slug' => $slug], [
             'owner_id' => $owner->id,
             'name' => $venue['name'],
             'slug' => $slug,
@@ -271,6 +297,14 @@ class CebuTestDataSeeder extends Seeder
             'email' => null,
             'is_active' => true,
         ]);
+
+        // Venues seeded before there were several test owners all belonged to
+        // the demo owner: hand them to their owner when the seeder runs again.
+        if ((int) $facility->owner_id !== (int) $owner->id) {
+            $facility->update(['owner_id' => $owner->id]);
+        }
+
+        return $facility;
     }
 
     /**

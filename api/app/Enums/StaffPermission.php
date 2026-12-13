@@ -38,10 +38,10 @@ enum StaffPermission: string
     {
         return match ($this) {
             self::ManageCourts => 'Add, edit and remove courts.',
-            self::ManageSchedules => 'Set operating hours, court schedule rules and court blocks.',
+            self::ManageSchedules => 'Set court schedule rules and block courts. (Opening hours are the owner’s.)',
             self::ManagePricing => 'Set court pricing rules and cancellation policies.',
-            self::ManageBookings => 'See bookings, make bookings for walk-ins and callers, cancel bookings, and check customers in.',
-            self::CheckIn => 'See bookings, check customers in, and mark no-shows.',
+            self::ManageBookings => 'See bookings, book walk-ins and customers’ accounts, confirm and cancel bookings, and check customers in.',
+            self::CheckIn => 'See bookings, book walk-ins, check customers in, and mark no-shows.',
         };
     }
 }

@@ -5,14 +5,16 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { DateStrip } from '@/components/DateStrip';
 import { selectedSlots, SlotPicker, slotsTotal, type SlotSelection } from '@/components/SlotPicker';
-import { Button, Chip, ChipRow, EmptyState, ErrorView, LoadingView, Notice, Screen, TextField } from '@/components/ui';
-import { api, ApiError, errorMessage } from '@/lib/api';
-import { formatDate, formatTimeRange, peso, upcomingDates } from '@/lib/format';
+import { Button, Chip, ChipRow, EmptyState, ErrorView, LoadingView, Notice, Screen, SwitchRow, TextField } from '@/components/ui';
+import { api, errorMessage, isSlotTaken } from '@/lib/api';
+import { formatDate, formatTimeRange, peso, upcomingDates, WEEKDAYS } from '@/lib/format';
 import { useFacility } from '@/lib/queries';
 import { font } from '@/lib/theme';
 import type { Booking, FacilityAvailability } from '@/lib/types';
 
 const DATES = upcomingDates(14);
+/** Weekly bookings: 2 to 8 weeks (the API's series_max_weeks). */
+const WEEK_CHOICES = [2, 3, 4, 6, 8];
 
 export default function BookScreen() {
   const facilityId = Number(useLocalSearchParams<{ id: string }>().id);
@@ -22,6 +24,8 @@ export default function BookScreen() {
   const [sportId, setSportId] = useState<number | null>(null);
   const [selection, setSelection] = useState<SlotSelection | null>(null);
   const [notes, setNotes] = useState('');
+  const [weekly, setWeekly] = useState(false);
+  const [weeks, setWeeks] = useState(4);
 
   const availability = useQuery({
     queryKey: ['availability', facilityId, date, sportId],
@@ -45,16 +49,36 @@ export default function BookScreen() {
     },
     onSuccess: (booking) => {
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
-      router.replace(`/booking/${booking.id}`);
+      // Straight on to paying for it.
+      router.replace(`/booking/${booking.id}?pay=1`);
     },
     onError: (error) => {
       // Someone else got there first: show the fresh slots.
-      if (error instanceof ApiError && (error.status === 409 || error.status === 422)) {
+      if (isSlotTaken(error)) {
         setSelection(null);
         availability.refetch();
       }
     },
   });
+
+  const seeWeeks = () => {
+    if (!picked) return;
+
+    router.push({
+      pathname: '/facility/[id]/weekly',
+      params: {
+        id: String(facilityId),
+        courtId: String(picked.court.id),
+        courtName: picked.court.name,
+        startAt: picked.slots[0].start_at,
+        endAt: picked.slots[picked.slots.length - 1].end_at,
+        weeks: String(weeks),
+        notes: notes.trim(),
+      },
+    });
+  };
+
+  const weekday = WEEKDAYS[((new Date(`${date}T00:00:00`).getDay() + 6) % 7) + 1];
 
   const changeDate = (d: string) => {
     setDate(d);
@@ -75,12 +99,16 @@ export default function BookScreen() {
               {picked.court.name} · {formatDate(date)} · {formatTimeRange(picked.slots[0].start_at, picked.slots[picked.slots.length - 1].end_at)}
               {'\n'}
               <Text style={styles.total}>{peso(slotsTotal(picked.slots))}</Text>
-              <Text style={font.small}> · pay at the venue</Text>
+              <Text style={font.small}>{weekly ? ` a week · ${weeks} weeks · all paid now, online` : ' · pay online: GCash, Maya, QR Ph or card'}</Text>
             </Text>
           ) : (
             <Text style={font.small}>Tap a time to select it. Tap the next one to make it longer.</Text>
           )}
-          <Button title="Hold this time" onPress={() => hold.mutate()} loading={hold.isPending} disabled={!picked} />
+          {weekly ? (
+            <Button title={`Check ${weeks} ${weekday}s`} icon="repeat-outline" onPress={seeWeeks} disabled={!picked} />
+          ) : (
+            <Button title="Book and pay" icon="card-outline" onPress={() => hold.mutate()} loading={hold.isPending} disabled={!picked} />
+          )}
         </>
       }
     >
@@ -110,7 +138,20 @@ export default function BookScreen() {
       )}
 
       {picked ? (
-        <TextField label="Note for the facility (optional)" value={notes} onChangeText={setNotes} maxLength={500} multiline />
+        <>
+          <SwitchRow label={`Repeat every ${weekday}`} value={weekly} onValueChange={setWeekly} />
+          {weekly ? (
+            <>
+              <Text style={font.small}>Same court and time every week, all weeks paid now in one payment. Each week can be cancelled on its own, under the venue’s rules.</Text>
+              <ChipRow>
+                {WEEK_CHOICES.map((count) => (
+                  <Chip key={count} label={`${count} weeks`} selected={weeks === count} onPress={() => setWeeks(count)} />
+                ))}
+              </ChipRow>
+            </>
+          ) : null}
+          <TextField label="Note for the facility (optional)" value={notes} onChangeText={setNotes} maxLength={500} multiline />
+        </>
       ) : null}
     </Screen>
   );

@@ -6,6 +6,7 @@ use App\Contracts\Repositories\BookingRepositoryInterface;
 use App\Enums\BookingStatus;
 use App\Jobs\ExpireBookingHold;
 use App\Models\Booking;
+use App\Models\BookingSeries;
 use App\Models\BookingSlot;
 use App\Models\Court;
 use App\Models\Facility;
@@ -33,11 +34,14 @@ class BookingService
     public function __construct(
         protected BookingRepositoryInterface $bookingRepository,
         protected AvailabilityService $availabilityService,
+        protected ActivityLogger $activityLogger,
+        protected PaymentService $paymentService,
     ) {
     }
 
     /**
-     * A customer holds slots for hold_minutes; they must confirm before it lapses.
+     * A customer books a court: pending for hold_minutes, their time to pay
+     * online (PaymentService). Paying confirms it; unpaid, it expires.
      */
     public function hold(User $customer, Court $court, string $startAt, string $endAt, ?string $notes = null): Booking
     {
@@ -65,11 +69,49 @@ class BookingService
     }
 
     /**
+     * One week of a customer's weekly series: pending, like a single booking,
+     * until the customer pays for all the weeks at once.
+     */
+    public function bookSeriesWeek(User $customer, Court $court, string $startAt, string $endAt, int $seriesId, ?string $notes = null): Booking
+    {
+        $booking = $this->create($court, $startAt, $endAt, [
+            'user_id' => $customer->id,
+            'series_id' => $seriesId,
+            'status' => BookingStatus::Pending,
+            'hold_expires_at' => now()->addMinutes((int) config('booking.hold_minutes')),
+            'notes' => $notes,
+        ]);
+
+        ExpireBookingHold::dispatch($booking->id)->delay($booking->hold_expires_at);
+
+        return $booking;
+    }
+
+    /**
+     * Whether [start, end) can be booked on the court right now, and its
+     * price; for previews. Returns [available, price, reason].
+     *
+     * @return array{0: bool, 1: float, 2: ?string}
+     */
+    public function quote(Court $court, string $startAt, string $endAt): array
+    {
+        try {
+            $slots = $this->requestedSlots($court, $startAt, $endAt);
+        } catch (ValidationException $e) {
+            $reason = collect($e->errors())->flatten()->first();
+
+            return [false, 0.0, $reason === 'Some of that time is no longer available.' ? 'Already taken' : 'Not open then'];
+        }
+
+        return [true, (float) collect($slots)->sum(fn (array $slot) => (float) $slot['price']), null];
+    }
+
+    /**
      * Staff book for a customer account or a walk-in guest. Confirmed at once.
      */
     public function bookManually(User $staff, Court $court, string $startAt, string $endAt, array $customer, ?string $notes = null): Booking
     {
-        return $this->create($court, $startAt, $endAt, [
+        $booking = $this->create($court, $startAt, $endAt, [
             'user_id' => $customer['user_id'] ?? null,
             'guest_name' => $customer['guest_name'] ?? null,
             'guest_phone' => $customer['guest_phone'] ?? null,
@@ -78,12 +120,17 @@ class BookingService
             'confirmed_at' => now(),
             'notes' => $notes,
         ]);
+
+        $this->logBooking($booking, $staff, 'booking.created', 'Booked');
+
+        return $booking;
     }
 
     /**
-     * Pay-at-venue confirmation. (Phase 5 replaces this with online payment.)
+     * Staff confirm a booking the customer paid for at the desk instead of
+     * online: recorded as a cash payment, and its online checkout closed.
      */
-    public function confirm(Booking $booking): Booking
+    public function confirm(Booking $booking, ?User $actor = null): Booking
     {
         if (!$booking->holdIsActive()) {
             throw ValidationException::withMessages([
@@ -93,11 +140,19 @@ class BookingService
             ]);
         }
 
-        $booking->update([
-            'status' => BookingStatus::Confirmed,
-            'confirmed_at' => now(),
-            'hold_expires_at' => null,
-        ]);
+        DB::transaction(function () use ($booking) {
+            $booking->update([
+                'status' => BookingStatus::Confirmed,
+                'confirmed_at' => now(),
+                'hold_expires_at' => null,
+            ]);
+
+            $this->paymentService->paidAtDesk($booking);
+        });
+
+        if ($actor) {
+            $this->logBooking($booking, $actor, 'booking.confirmed', 'Paid at the desk and confirmed');
+        }
 
         return $booking;
     }
@@ -116,9 +171,10 @@ class BookingService
             throw ValidationException::withMessages(['booking' => ['This booking has already started.']]);
         }
 
+        $wasPending = $booking->status === BookingStatus::Pending;
         $refund = match (true) {
             $byFacility => 100.0,
-            $booking->status === BookingStatus::Pending => 100.0, // nothing was committed yet
+            $wasPending => 100.0, // nothing was paid yet
             default => $booking->refundPercentageIfCancelledNow(),
         };
 
@@ -134,6 +190,14 @@ class BookingService
 
             $booking->slots()->delete();
         });
+
+        if ($wasPending) {
+            $this->paymentService->closeUnpaid($booking);
+        } else {
+            $this->paymentService->refundCancelled($booking, $refund);
+        }
+
+        $this->logBooking($booking, $actor, 'booking.cancelled', 'Cancelled', $reason ? ['reason' => $reason] : []);
 
         return $booking;
     }
@@ -163,16 +227,22 @@ class BookingService
             $booking->update(['status' => BookingStatus::CheckedIn]);
         });
 
+        $this->logBooking($booking, $staff, 'booking.checked_in', 'Checked in');
+
         return $booking->load('checkin');
     }
 
-    public function markNoShow(Booking $booking): Booking
+    public function markNoShow(Booking $booking, ?User $actor = null): Booking
     {
         if ($booking->status !== BookingStatus::Confirmed || $booking->hoursUntilStart() > 0) {
             throw ValidationException::withMessages(['booking' => ['Only a confirmed booking that has started can be marked as a no-show.']]);
         }
 
         $booking->update(['status' => BookingStatus::NoShow]);
+
+        if ($actor) {
+            $this->logBooking($booking, $actor, 'booking.no_show', 'Marked as a no-show:');
+        }
 
         return $booking;
     }
@@ -182,7 +252,7 @@ class BookingService
      */
     public function expireIfLapsed(Booking $booking): bool
     {
-        return DB::transaction(function () use ($booking) {
+        $expired = DB::transaction(function () use ($booking) {
             $booking = Booking::whereKey($booking->id)->lockForUpdate()->first();
 
             if (!$booking
@@ -195,8 +265,23 @@ class BookingService
             $booking->update(['status' => BookingStatus::Expired]);
             $booking->slots()->delete();
 
+            // A weekly booking none of whose weeks was paid for is over.
+            if ($booking->series_id && !Booking::where('series_id', $booking->series_id)
+                ->whereNotIn('status', [BookingStatus::Expired->value, BookingStatus::Cancelled->value])
+                ->exists()) {
+                BookingSeries::whereKey($booking->series_id)
+                    ->where('status', BookingSeries::ACTIVE)
+                    ->update(['status' => BookingSeries::EXPIRED]);
+            }
+
             return true;
         });
+
+        if ($expired) {
+            $this->paymentService->closeUnpaid($booking->refresh());
+        }
+
+        return $expired;
     }
 
     /**
@@ -312,6 +397,25 @@ class BookingService
         } while (Booking::withTrashed()->where('booking_number', $number)->exists());
 
         return $number;
+    }
+
+    /**
+     * "Confirmed Court 2 for Ana Cruz, Mon Jan 6, 6:00–8:00 PM (CC-261206-ABC123)".
+     * The logger skips customers acting on their own bookings.
+     */
+    private function logBooking(Booking $booking, User $actor, string $action, string $verb, array $properties = []): void
+    {
+        $booking->loadMissing(['court', 'user']);
+        $customer = $booking->user?->name ?? $booking->guest_name ?? 'a guest';
+
+        $this->activityLogger->log(
+            $booking->facility_id,
+            $actor,
+            $action,
+            sprintf('%s %s for %s, %s (%s)', $verb, $booking->court?->name ?? 'a court', $customer, ActivityLogger::timeRange($booking->start_at, $booking->end_at), $booking->booking_number),
+            $booking,
+            $properties,
+        );
     }
 
     /**

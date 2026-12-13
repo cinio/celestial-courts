@@ -14,6 +14,19 @@ return [
     |
     */
 
+    /*
+     * Place names to coordinates (GET /geocode): "near a place" search and
+     * a facility's latitude/longitude from its address. OpenStreetMap's
+     * Nominatim by default, which asks for a descriptive User-Agent and at
+     * most one request a second; results are cached.
+     */
+    'geocoding' => [
+        'url' => env('GEOCODING_URL', 'https://nominatim.openstreetmap.org/search'),
+        'user_agent' => env('GEOCODING_USER_AGENT', 'CelestialCourts/1.0 (court booking app)'),
+        'country_codes' => env('GEOCODING_COUNTRY_CODES', 'ph'),
+        'cache_days' => (int) env('GEOCODING_CACHE_DAYS', 30),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

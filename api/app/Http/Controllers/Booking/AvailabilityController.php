@@ -20,8 +20,9 @@ class AvailabilityController extends Controller
 
     public function court(AvailabilityRequest $request, Court $court): JsonResponse
     {
-        $date = CarbonImmutable::parse($request->validated('date'));
         $court->loadMissing('facility');
+        $this->authorize('view', $court->facility);
+        $date = CarbonImmutable::parse($request->validated('date'));
 
         return ApiResponse::success('Availability retrieved successfully.', [
             'date' => $date->toDateString(),
@@ -32,6 +33,7 @@ class AvailabilityController extends Controller
 
     public function facility(AvailabilityRequest $request, Facility $facility): JsonResponse
     {
+        $this->authorize('view', $facility);
         $date = CarbonImmutable::parse($request->validated('date'));
         $sportId = $request->validated('sport_id');
 

@@ -159,8 +159,9 @@ class FacilityStaffTest extends TestCase
         $this->postJson("/api/facilities/{$facility->id}/operating-hours", $week)->assertForbidden();
         $this->putJson("/api/facilities/{$facility->id}", ['name' => 'Hijack'])->assertForbidden();
 
+        // Opening hours are the owner's, even for staff who manage schedules.
         $this->actingAsStaffAt($facility, StaffPermission::ManageSchedules);
-        $this->postJson("/api/facilities/{$facility->id}/operating-hours", $week)->assertOk();
+        $this->postJson("/api/facilities/{$facility->id}/operating-hours", $week)->assertForbidden();
         $this->postJson("/api/courts/{$court->id}/schedule-rules", ['schedules' => [['day_of_week' => 1, 'start_time' => '08:00', 'end_time' => '20:00']]])->assertOk();
         $this->postJson("/api/facilities/{$facility->id}/courts", ['sport_id' => $sport->id, 'name' => 'Nope'])->assertForbidden();
         $this->deleteJson("/api/courts/{$court->id}")->assertForbidden();

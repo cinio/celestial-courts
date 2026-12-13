@@ -31,7 +31,7 @@ use OpenApi\Attributes as OA;
 #[OA\Post(
     path: '/bookings',
     summary: 'Hold slots (customer)',
-    description: 'Creates a pending booking that holds the slots for hold_minutes (default 10). Confirm it before hold_expires_at, or it expires and the slots free up. At most 3 unconfirmed holds at a time. Prices and the cancellation rules are copied onto the booking.',
+    description: 'Creates a pending booking that holds the slots for hold_minutes (default 15): the time to pay. Pay with POST /bookings/{booking}/pay before hold_expires_at, or it expires and the slots free up. At most 3 unpaid bookings at a time. Prices and the cancellation rules are copied onto the booking.',
     tags: ['Bookings'],
     requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/BookingInput')),
     responses: [
@@ -71,8 +71,8 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Post(
     path: '/bookings/{booking}/confirm',
-    summary: 'Confirm a held booking (its customer)',
-    description: 'Pay at the venue for now. 422 when the hold has expired or the booking is not pending.',
+    summary: 'Paid at the desk: confirm a held booking (staff with manage-bookings)',
+    description: 'For a customer who pays at the desk instead of online: records a cash payment and closes the booking’s online checkout. Customers confirm by paying online (POST /bookings/{booking}/pay). 422 when the hold has expired or the booking is not pending.',
     tags: ['Bookings'],
     parameters: [
         new OA\Parameter(ref: '#/components/parameters/BookingId'),
@@ -172,6 +172,9 @@ use OpenApi\Attributes as OA;
         new OA\Parameter(name: 'date', in: 'query', required: false, description: 'YYYY-MM-DD (facility-local)', schema: new OA\Schema(type: 'string', format: 'date')),
         new OA\Parameter(name: 'status', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['pending', 'confirmed', 'checked_in', 'completed', 'cancelled', 'no_show', 'expired'])),
         new OA\Parameter(name: 'court_id', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'customer_id', in: 'query', required: false, description: 'One customer account (from GET /facilities/{facility}/customers).', schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'guest_name', in: 'query', required: false, description: 'One walk-in guest, by exact name.', schema: new OA\Schema(type: 'string')),
+        new OA\Parameter(name: 'search', in: 'query', required: false, description: 'Customer name, email, phone, guest name or booking number.', schema: new OA\Schema(type: 'string')),
         new OA\Parameter(name: 'page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 1)),
         new OA\Parameter(name: 'per_page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 50, maximum: 100)),
     ],

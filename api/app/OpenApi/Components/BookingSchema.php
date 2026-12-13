@@ -10,6 +10,7 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 1),
         new OA\Property(property: 'booking_number', type: 'string', example: 'CC-301210-7KQ2ZD'),
+        new OA\Property(property: 'series_id', type: 'integer', nullable: true, description: 'Set when this booking is one week of a weekly booking.'),
         new OA\Property(property: 'status', type: 'string', enum: ['pending', 'confirmed', 'checked_in', 'completed', 'cancelled', 'no_show', 'expired']),
         new OA\Property(property: 'facility', properties: [
             new OA\Property(property: 'id', type: 'integer'),
@@ -31,8 +32,17 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'discount', type: 'string', example: '0.00'),
         new OA\Property(property: 'total_amount', type: 'string', example: '900.00'),
         new OA\Property(property: 'currency', type: 'string', example: 'PHP'),
-        new OA\Property(property: 'payment', type: 'string', example: 'pay_at_venue'),
-        new OA\Property(property: 'hold_expires_at', type: 'string', format: 'date-time', nullable: true, description: 'Pending only: confirm before this.'),
+        new OA\Property(property: 'payment', type: 'object', nullable: true, description: 'Null until a payment is started.', properties: [
+            new OA\Property(property: 'id', type: 'integer'),
+            new OA\Property(property: 'status', type: 'string', enum: ['pending', 'paid', 'partially_refunded', 'refunded', 'expired', 'failed']),
+            new OA\Property(property: 'status_label', type: 'string', example: 'Paid'),
+            new OA\Property(property: 'method', type: 'string', nullable: true, example: 'gcash', description: 'gcash, paymaya, qrph, card; cash when paid at the desk'),
+            new OA\Property(property: 'at_the_desk', type: 'boolean'),
+            new OA\Property(property: 'amount', type: 'string', example: '600.00'),
+            new OA\Property(property: 'refunded_amount', type: 'string', example: '0.00'),
+            new OA\Property(property: 'for_weekly_booking', type: 'boolean', description: 'Paid together with the other weeks'),
+        ]),
+        new OA\Property(property: 'hold_expires_at', type: 'string', format: 'date-time', nullable: true, description: 'Pending only: pay before this.'),
         new OA\Property(property: 'customer', description: 'The account, or the walk-in guest (id and email null).', properties: [
             new OA\Property(property: 'id', type: 'integer', nullable: true),
             new OA\Property(property: 'name', type: 'string', nullable: true),

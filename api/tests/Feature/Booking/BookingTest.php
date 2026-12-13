@@ -13,11 +13,13 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\Concerns\BuildsBookableCourts;
+use Tests\Concerns\PaysOnline;
 use Tests\TestCase;
 
 class BookingTest extends TestCase
 {
     use BuildsBookableCourts;
+    use PaysOnline;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -50,7 +52,7 @@ class BookingTest extends TestCase
         ]);
     }
 
-    public function test_customer_holds_then_confirms(): void
+    public function test_customer_holds_then_pays_to_confirm(): void
     {
         $customer = $this->actingAsCustomer();
         $court = $this->bookableCourt();
@@ -67,19 +69,29 @@ class BookingTest extends TestCase
             ->assertJsonPath('data.price_breakdown.1', ['start_at' => '2030-06-10 11:00', 'end_at' => '2030-06-10 12:00', 'price' => '450.00'])
             ->assertJsonPath('data.customer.id', $customer->id)
             ->assertJsonPath('data.cancellation_rules.0.hours_before_booking', 24)
-            ->assertJsonPath('data.hold_expires_at', now()->addMinutes(10)->toISOString())
+            ->assertJsonPath('data.payment', null)
+            ->assertJsonPath('data.hold_expires_at', now()->addMinutes(15)->toISOString())
             ->assertJsonPath('data.notes', 'Bringing my own shuttlecocks');
 
         $this->assertMatchesRegularExpression('/^CC-\d{6}-[A-Z0-9]{6}$/', $response->json('data.booking_number'));
         $this->assertSame(2, BookingSlot::count());
 
         $id = $response->json('data.id');
-        $this->postJson("/api/bookings/{$id}/confirm")
+
+        // Customers confirm by paying, not by asking.
+        $this->postJson("/api/bookings/{$id}/confirm")->assertForbidden();
+
+        $this->payOnline($id);
+
+        $this->getJson("/api/bookings/{$id}")
             ->assertOk()
             ->assertJsonPath('data.status', 'confirmed')
-            ->assertJsonPath('data.hold_expires_at', null);
+            ->assertJsonPath('data.hold_expires_at', null)
+            ->assertJsonPath('data.payment.status', 'paid')
+            ->assertJsonPath('data.payment.method', 'gcash')
+            ->assertJsonPath('data.payment.amount', '750.00');
 
-        $this->postJson("/api/bookings/{$id}/confirm")->assertUnprocessable();
+        $this->postJson("/api/bookings/{$id}/pay")->assertUnprocessable();
     }
 
     public function test_holding_queues_the_expiry_job(): void
@@ -159,11 +171,11 @@ class BookingTest extends TestCase
         $court = $this->bookableCourt();
         $booking = $this->hold($court);
 
-        $this->travel(11)->minutes();
+        $this->travel(16)->minutes();
 
-        $this->postJson("/api/bookings/{$booking->id}/confirm")
+        $this->postJson("/api/bookings/{$booking->id}/pay")
             ->assertUnprocessable()
-            ->assertJsonPath('errors.booking.0', 'This hold has expired. Please book again.');
+            ->assertJsonPath('errors.booking.0', 'The time to pay has run out. Please book again.');
 
         // Someone else can take it straight away; the old hold is expired on the way.
         $this->actingAsCustomer();
@@ -176,7 +188,7 @@ class BookingTest extends TestCase
         $this->actingAsCustomer();
         $court = $this->bookableCourt();
         $lapsed = $this->hold($court, '10:00', '11:00');
-        $this->travel(5)->minutes();
+        $this->travel(10)->minutes();
         $live = $this->hold($court, '11:00', '12:00');
         $this->travel(6)->minutes();
 
@@ -210,14 +222,25 @@ class BookingTest extends TestCase
         $this->getJson("/api/bookings/{$booking->id}")->assertOk();
     }
 
-    public function test_only_the_customer_can_confirm(): void
+    public function test_the_customer_or_staff_who_manage_bookings_can_confirm(): void
     {
         $court = $this->bookableCourt();
         $this->actingAsCustomer();
-        $booking = $this->hold($court);
+        $first = $this->hold($court, '10:00', '11:00');
+        $second = $this->hold($court, '12:00', '13:00');
+
+        $this->actingAsCustomer();
+        $this->postJson("/api/bookings/{$first->id}/confirm")->assertForbidden();
+
+        $this->actingAsStaffAt($court->facility, StaffPermission::CheckIn);
+        $this->postJson("/api/bookings/{$first->id}/confirm")->assertForbidden();
+
+        // e.g. the customer paid at the counter
+        $this->actingAsStaffAt($court->facility, StaffPermission::ManageBookings);
+        $this->postJson("/api/bookings/{$first->id}/confirm")->assertOk()->assertJsonPath('data.status', 'confirmed');
 
         $this->actingAsUser($court->facility->owner);
-        $this->postJson("/api/bookings/{$booking->id}/confirm")->assertForbidden();
+        $this->postJson("/api/bookings/{$second->id}/confirm")->assertOk()->assertJsonPath('data.status', 'confirmed');
     }
 
     public function test_customer_refund_follows_the_rules_copied_at_booking(): void
@@ -342,13 +365,21 @@ class BookingTest extends TestCase
         $this->postJson($url, [...$this->holdPayload($otherCourt), 'guest_name' => 'X'])->assertUnprocessable()->assertJsonValidationErrors('court_id');
     }
 
-    public function test_manual_booking_needs_the_manage_bookings_permission(): void
+    public function test_check_in_staff_book_walk_ins_but_not_for_accounts(): void
     {
         $court = $this->bookableCourt();
-        $payload = [...$this->holdPayload($court), 'guest_name' => 'Walk-in'];
+        $account = User::factory()->customer()->create();
+        $url = "/api/facilities/{$court->facility_id}/bookings";
 
         $this->actingAsStaffAt($court->facility, StaffPermission::CheckIn);
-        $this->postJson("/api/facilities/{$court->facility_id}/bookings", $payload)->assertForbidden();
+        $this->postJson($url, [...$this->holdPayload($court), 'guest_name' => 'Walk-in'])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'confirmed');
+        $this->postJson($url, [...$this->holdPayload($court, '12:00', '13:00'), 'customer_email' => $account->email])->assertForbidden();
+
+        // Staff without a front-desk permission can't book at all.
+        $this->actingAsStaffAt($court->facility, StaffPermission::ManagePricing);
+        $this->postJson($url, [...$this->holdPayload($court, '14:00', '15:00'), 'guest_name' => 'Walk-in'])->assertForbidden();
 
         $this->actingAsCustomer();
         $this->postJson("/api/facilities/{$court->facility_id}/bookings", [])->assertForbidden();

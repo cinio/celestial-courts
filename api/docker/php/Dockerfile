@@ -5,12 +5,14 @@ RUN apt-get update && apt-get install -y \
     curl \
     unzip \
     libzip-dev \
+    libicu-dev \
     zip \
     && docker-php-ext-install \
     pdo_mysql \
     bcmath \
     zip \
     pcntl \
+    intl \
     && pecl install redis \
     && docker-php-ext-enable redis \
     && apt-get clean \

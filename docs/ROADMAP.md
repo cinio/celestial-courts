@@ -12,7 +12,7 @@ This file compares the current build against the requirements in the
 | Area | Status |
 | --- | --- |
 | Docker environment (API, Nginx, MySQL, Redis, queue, scheduler, mobile) | ✅ Done |
-| Database schema (migrations + models for all planned entities) | ✅ Done (no `audit_logs` table yet) |
+| Database schema (migrations + models for all planned entities) | ✅ Done (staff actions go to `activity_logs`; the unused `audit_logs` table is still there) |
 | Auth (register / login / me / profile / password / logout, Sanctum) | ✅ Done |
 | Sports API | ✅ CRUD, admin-only writes |
 | Facilities API | ✅ CRUD with ownership checks; search by name, city, sport, distance, date and time range |
@@ -25,11 +25,14 @@ This file compares the current build against the requirements in the
 | Amenities, court blocks, pricing, cancellation policies | ✅ Done |
 | Availability, bookings, check-ins | ✅ Slots, holds, confirm, cancel with refunds, check-in, manual bookings |
 | Payments (GCash, QR Ph) | 🔴 Not started |
-| Wallets, withdrawals, revenue summaries | 🔴 Not started |
+| Owner reports, activity log, customer list | ✅ Done (API and app) |
+| Court blocks for events, weekly | ✅ Once or every week, several courts at once; conflicts listed or skipped |
+| Weekly bookings (customers) | ✅ 2–8 weeks, preview first, each week paid at the venue |
+| Wallets, withdrawals | 🔴 Not started |
 | Reviews, notifications, push device tokens | 🔴 Not started |
-| Staff management | ✅ Add by email, permissions, remove |
-| Admin endpoints | 🔴 Not started |
-| Automated tests | 🟡 176 API tests for everything built so far (SQLite and MySQL); no app UI tests yet |
+| Staff management | ✅ Create username accounts (no email) or add by email, permissions, edit, reset password, remove; mobile Staff screens |
+| Admin panel | ✅ Filament at /admin: dashboard, users, facilities, bookings (read-only), sports, amenities; 🔴 approvals and withdrawals not started |
+| Automated tests | 🟡 216 API tests for everything built so far (SQLite and MySQL); no app UI tests yet |
 | Mobile app (React Native / Expo) | ✅ Customer, owner and staff screens; 🟡 store builds not run yet |
 
 ### Requirements check (from README "Planned Features")
@@ -43,8 +46,9 @@ in the API; the app covers it unless noted.
   time range that lists the courts free for all of it). "Near me" is API-only for now.
 - View facility details, amenities, courts, pricing: ✅ built (detail with photos, court photos, price
   range and cancellation policy; per-slot prices in availability). Photos open full screen.
-- Book and schedule courts: ✅ built (hold, then confirm; pay at the venue).
-- Pay with GCash / QR Ph: 🔴 Phase 5.
+- Book and schedule courts: ✅ built (hold, then confirm; pay at the venue). Weekly bookings too:
+  the same court and time for 2–8 weeks, each week paid at the venue (see "Owner and staff tools" below).
+- Pay with GCash / QR Ph: ✅ built (PayMongo hosted checkout; a fake test checkout runs until keys are added).
 - Booking history and status: ✅ built (upcoming, past, cancelled).
 - Reviews and ratings: 🔴 Phase 6.
 
@@ -53,13 +57,16 @@ in the API; the app covers it unless noted.
   `manage-courts`. In the app: add photos, pick the cover, delete, set court photos.
 - Configure sports, courts, amenities, operating hours: ✅ built (sports are an admin catalogue).
 - Court schedules, pricing rules, cancellation policies: ✅ built.
-- Manage bookings and staff: ✅ built (booking list, manual bookings, cancel, check-in, no-shows; staff by email).
-- Revenue summaries, withdrawals, payment info: 🔴 Phase 6.
+- Manage bookings and staff: ✅ built (booking list, manual bookings, confirm, cancel, check-in, no-shows,
+  court blocks, customer list; staff accounts by username or email).
+- Revenue summaries: ✅ built (Reports). Activity log of owner and staff actions: ✅ built.
+- Withdrawals, payment info: 🔴 Phase 6.
 
 **Facility staff:** ✅ built. Per-facility permissions: `manage-courts`, `manage-schedules`,
 `manage-pricing`, `manage-bookings`, `check-in`.
-**Administrator:** 🟡 manages sports and amenities and passes every ownership check. Admin
-endpoints (users, approvals, withdrawals) are Phase 7.
+**Administrator:** 🟡 web admin panel (Filament, `/admin`): platform dashboard, users,
+facilities, bookings, sports and amenities; passes every ownership check in the API.
+Facility approvals and withdrawals are still Phase 7.
 
 ### Known issues in the original code (all fixed in Phase 1)
 
@@ -155,7 +162,7 @@ Android app. Online payments and money movement follow afterwards.
 **Decisions made in Phase 2**
 - **Staff are added by the email of an existing account.** Real email invitations need mail and
   notifications (Phase 6). Staff permissions are per facility (new `facility_staff_permission` table):
-  `manage-courts`, `manage-schedules` (hours, schedule rules, blocks), `manage-pricing` (pricing,
+  `manage-courts`, `manage-schedules` (schedule rules, blocks; hours were later made owner-only), `manage-pricing` (pricing,
   cancellation policies). Facility details, images, amenities and staff stay owner-only.
 - **Booking date-times are facility-local wall-clock times** (`YYYY-MM-DD HH:MM`, Asia/Manila,
   `config('app.local_timezone')`), stored without conversion. Court blocks use this; bookings should too.
@@ -170,7 +177,8 @@ Android app. Online payments and money movement follow afterwards.
 **Carry into Phase 3**
 - Snapshot the cancellation rules (and price) onto the booking when it is made. Today a booking only
   points at a policy, so editing the policy later would change the terms of existing bookings.
-- Creating a court block over existing bookings should warn the owner, or be refused. (Still open.)
+- Creating a court block over existing bookings should warn the owner, or be refused. (Done for blocks made
+  from the facility, `POST /facilities/{facility}/blocks`; the older per-court endpoint still allows it.)
 
 ### Phase 3 — Discovery, availability & booking (core) ✅ (done 2026-12-10)
 - [x] Facility search: name, sport, city, lat/lng radius (nearest first, `distance_km`), date availability, pagination (`meta`)
@@ -184,8 +192,8 @@ Android app. Online payments and money movement follow afterwards.
 - [x] Feature tests for availability, double-booking, holds, refunds, permissions and search
 
 **Decisions made in Phase 3**
-- **Payment is "pay at the venue" until Phase 5.** `POST /bookings` holds the slots (pending,
-  `hold_expires_at`); `POST /bookings/{id}/confirm` confirms. Phase 5 replaces confirm with payment.
+- **Payment (Phase 5):** `POST /bookings` holds the slots (pending, `hold_expires_at`);
+  `POST /bookings/{id}/pay` opens the checkout and paying confirms. Staff `confirm` = paid at the desk.
   Limits (`config/booking.php`): 60-minute slots, 10-minute holds, 3 unconfirmed holds per customer,
   6 slots per booking, 60 days ahead.
 - **Each booked hour is a `booking_slots` row** with a unique `(court_id, start_at)`. Bookings of one
@@ -241,33 +249,92 @@ court photos from their phone (`expo-image-picker`). Tapping any photo opens a f
 swipe between photos, pinch to zoom on iOS. Uploads go up to 5 MB, so nginx and PHP now accept
 bodies up to 8 MB (`api/docker/php/uploads.ini`, mounted by `compose.yml`).
 
-**Test data.** `CebuTestDataSeeder` adds nine real badminton and pickleball venues in Cebu City (real
+**Test data.** `CebuTestDataSeeder` (now run by `db:seed`) adds nine real badminton and pickleball venues in Cebu City (real
 names and addresses; courts, prices, hours and bookings invented), each with placeholder photos:
 drawings made by `api/database/seeders/images/make_court_images.py`, not pictures of the real venues.
 
 **Carry into later phases**
 - Pinch-to-zoom works on iOS only. Android shows photos full screen without zoom; adding it needs
   `react-native-gesture-handler` and `react-native-reanimated`.
-- In the app, owners can't yet reorder photos, add captions or manage amenities, schedule rules, court blocks, cancellation
-  policies or staff. The API supports all of them.
+- In the app, owners can't yet reorder photos, add captions or manage amenities, schedule rules or cancellation
+  policies. The API supports all of them. (Court blocks and staff are in the app now.)
 - "Near me" search needs `expo-location` and the user's permission.
 - Booking times are UTC+8 only. A facility outside the Philippines would need a per-facility time zone.
 - No automated UI tests yet. Typecheck, lint and expo-doctor run clean, and the app bundles for iOS
   and Android. Photo uploads from a phone and the viewer have not yet been tried on a device.
 
-### Phase 5 — Online payments
-- [ ] Pick a PH gateway that supports GCash + QR Ph (e.g. PayMongo or Xendit)
-- [ ] Payment intents for bookings, gateway webhooks, `payments` / `payment_transactions`
-- [ ] Unpaid hold expiry, refunds following cancellation policy
-- [ ] Mobile checkout flow (in-app browser / deep-link return)
+### Owner and staff tools, weekly bookings ✅ (done 2026-12-12)
+- [x] Owners: add, edit, enable/disable, reset password and remove staff (username accounts need no email)
+- [x] Block courts for events or maintenance, no payment: several courts at once, once or every week
+      for up to 52 weeks (`POST /facilities/{facility}/blocks`). Booked or already blocked times are a
+      422 listing them, unless `skip_conflicts`. Remove one block, this and later ones, or the whole series.
+- [x] Day view shows the day's blocks next to the bookings
+- [x] Staff with `manage-bookings` can confirm a customer's hold
+- [x] Reports (owner): revenue, bookings, hours, court use, cancellations, no-shows, walk-ins, by day,
+      court, hour and weekday, top customers (`GET /facilities/{facility}/reports`)
+- [x] Activity log (owner): bookings made, confirmed, cancelled, checked in and no-shows; blocks; courts,
+      prices, hours, details and staff changes. Customer actions are not logged. Filter by person and area.
+- [x] Customer list with search; open one to see their bookings (accounts and walk-in guests)
+- [x] Weekly bookings for customers (`/booking-series`): preview every week with its price, book the
+      free ones, cancel the rest at once. Up to 8 weeks, 3 running per customer (`config/booking.php`).
+
+**Decisions**
+- **Weekly bookings are paid week by week at the venue.** Each week is an ordinary confirmed booking
+  with `series_id`, so check-in, no-shows and the cancellation rules work as for any booking. Upfront
+  or deposit payment can be added with Phase 5 without changing this model.
+- **Activity is logged from now on**: there is no history from before this change.
+- Reports count confirmed, checked-in, completed and no-show bookings; revenue counts confirmed,
+  checked-in and completed (no-shows are not paid while payment is at the venue).
+
+**Test data** (`php artisan migrate:fresh --seed`): three owners (11 facilities), seven staff
+accounts, five weeks of past bookings, the coming week's bookings, holds and blocks, weekly bookings
+and activity history (`DemoActivitySeeder`, after `CebuTestDataSeeder`).
+
+**Owners see only their own facilities** (2026-12-12): search, facility pages, availability and
+booking. Customers, staff and admins see every facility; an owner who is also a customer does too.
+In the app owners have no Explore tab; their Bookings tab lists customers' bookings at all their
+facilities (`GET /managed-bookings`), with a facility filter and search.
+
+**Staff like owners** (2026-12-12): staff see only the facilities they work at (active membership),
+with the same tabs (Bookings, Manage, Profile); their Bookings tab covers facilities where they have
+`manage-bookings` or `check-in`. **Opening hours are owner-only** (no longer part of
+`manage-schedules`). **Walk-ins:** any staff with `check-in` can book a walk-in guest; booking for a
+customer account still needs `manage-bookings`.
+
+**Carry forward**
+- Customers aren't told when the venue cancels their weekly booking (needs notifications, Phase 6).
+
+### Phase 5 — Online payments ✅ (done 2026-12-13, live keys pending)
+- [x] Gateway: **PayMongo** hosted checkout (GCash, Maya, QR Ph, cards), behind a `PaymentGateway`
+  interface; `PAYMENT_GATEWAY=fake` serves a test checkout page for local development and tests
+- [x] Always online: a customer's booking is held for `BOOKING_HOLD_MINUTES` (15) while they pay;
+  paying confirms it. Weekly bookings: every week paid upfront in one payment
+- [x] `payments` / `payment_transactions`; `POST /bookings/{id}/pay`, `POST /booking-series/{id}/pay`,
+  `POST /payments/{id}/refresh` (asks the gateway on return), signed return page, PayMongo webhook
+  (`checkout_session.payment.paid`, `payment.refund.updated`, signature checked)
+- [x] Unpaid hold expiry closes the checkout; money that arrives too late is refunded in full
+- [x] Refunds follow the cancellation policy (per week for weekly bookings; QR Ph via its refunds host)
+- [x] Staff "paid at the desk" records a cash payment and closes the online checkout
+- [x] Mobile checkout: in-app browser (`expo-web-browser`) with deep-link return; on the web the page
+  goes to the checkout and back to `/payment-return`
+
+**To go live:** add `PAYMONGO_SECRET_KEY`, set `PAYMENT_GATEWAY=paymongo`, register the webhook with
+`php artisan payments:paymongo-webhook https://<public-host>/api/webhooks/paymongo` and put the printed
+secret in `PAYMONGO_WEBHOOK_SECRET`. Check the PayMongo dashboard's enabled methods against
+`PAYMONGO_PAYMENT_METHODS`, and confirm the webhook signature with a real test event (PayMongo's docs
+disagree on its format; the code follows the `t=…,te=…,li=…` one).
+
+**Carry forward**
+- Seeded bookings from before Phase 5 have no payment record.
+- Admin panel (Filament) doesn't show payments yet (Phase 7 admin work).
 
 ### Phase 6 — Money, engagement & notifications
 - [ ] Owner wallets: credit on completed paid bookings, platform fee
 - [ ] Withdrawals: request, admin approval, payout info
-- [ ] Revenue and booking summaries for owners
+- [x] Revenue and booking summaries for owners (done early: Reports)
 - [ ] Reviews and ratings (only after a completed booking)
 - [ ] Notifications: in-app list + Expo push (`device_tokens`), queued
-- [ ] Audit log (add the missing `audit_logs` migration)
+- [x] Activity log of owner and staff actions (`activity_logs`; done early)
 
 ### Phase 7 — Admin & launch
 - [ ] Admin endpoints: users, facilities approval, bookings, withdrawals

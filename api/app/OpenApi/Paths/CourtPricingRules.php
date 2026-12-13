@@ -65,7 +65,7 @@ use OpenApi\Attributes as OA;
 #[OA\Put(
     path: '/courts/{court}/pricing-rules/{pricing_rule}',
     summary: 'Update (owner, or staff with manage-pricing)',
-    description: 'Four kinds of rule: day + time, day only, time only, or neither (base price). A booking uses the most specific active rule that matches. Rules of the same kind may not overlap (same day, overlapping times and effective dates); that is a 422.',
+    description: 'Four kinds of rule: day + time, day only, time only, or neither (base price). A booking uses the most specific active rule that matches. Rules of the same kind may not overlap (same day, overlapping times and effective dates); that is a 422. Partial: send only what changes (e.g. just is_active to turn a rule off, or just price); fields not sent keep their values, and send null to clear day_of_week or the times.',
     tags: ['Court pricing rules'],
     parameters: [new OA\Parameter(ref: '#/components/parameters/CourtId'), new OA\Parameter(ref: '#/components/parameters/PricingRuleId')],
     requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/CourtPricingRuleInput')),

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
+import { Alert } from '@/lib/alert';
 import { Button, Card, InfoRow, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { API_URL } from '@/lib/config';
@@ -26,7 +27,8 @@ export default function ProfileScreen() {
     <Screen>
       <Card>
         <Text style={font.title}>{user?.name}</Text>
-        <InfoRow icon="mail-outline">{user?.email}</InfoRow>
+        {user?.username ? <InfoRow icon="at-outline">{user.username}</InfoRow> : null}
+        {user?.email ? <InfoRow icon="mail-outline">{user.email}</InfoRow> : null}
         {user?.phone ? <InfoRow icon="call-outline">{user.phone}</InfoRow> : null}
         <InfoRow icon="shield-checkmark-outline">{(user?.roles ?? []).map((role) => ROLE_LABELS[role] ?? role).join(', ')}</InfoRow>
       </Card>

@@ -54,7 +54,16 @@ class CourtPricingRuleService
     public function update(CourtPricingRule $rule, array $data): CourtPricingRule
     {
         DB::transaction(function () use ($rule, $data) {
-            $this->assertNoOverlap($rule->court, $data, $rule->id);
+            // Check the rule as it will be: fields not sent keep their values.
+            $current = [
+                'day_of_week' => $rule->day_of_week,
+                'start_time' => $rule->start_time ? substr($rule->start_time, 0, 5) : null,
+                'end_time' => $rule->end_time ? substr($rule->end_time, 0, 5) : null,
+                'effective_from' => $rule->effective_from?->toDateString(),
+                'effective_until' => $rule->effective_until?->toDateString(),
+                'is_active' => $rule->is_active,
+            ];
+            $this->assertNoOverlap($rule->court, [...$current, ...$data], $rule->id);
             $this->courtPricingRuleRepository->update($rule, $data);
         });
 

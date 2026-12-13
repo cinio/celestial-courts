@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Court;
 
 use App\Helpers\ApiResponse;
+use App\Services\ActivityLogger;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CourtPricingRuleController\StoreRequest;
+use App\Http\Requests\CourtPricingRuleController\UpdateRequest;
 use App\Http\Resources\CourtPricingRuleResource;
 use App\Models\Court;
 use App\Models\CourtPricingRule;
@@ -32,6 +34,7 @@ class CourtPricingRuleController extends Controller
     public function store(StoreRequest $request, Court $court): JsonResponse
     {
         $rule = $this->courtPricingRuleService->create($court, $request->validated());
+        ActivityLogger::record($court->facility_id, 'pricing.created', "Added price \"{$rule->name}\" ₱{$rule->price} on {$court->name}", $rule);
 
         return ApiResponse::success('Court pricing rule created successfully.', new CourtPricingRuleResource($rule), 201);
     }
@@ -41,9 +44,10 @@ class CourtPricingRuleController extends Controller
         return ApiResponse::success('Court pricing rule retrieved successfully.', new CourtPricingRuleResource($pricingRule));
     }
 
-    public function update(StoreRequest $request, Court $court, CourtPricingRule $pricingRule): JsonResponse
+    public function update(UpdateRequest $request, Court $court, CourtPricingRule $pricingRule): JsonResponse
     {
         $pricingRule = $this->courtPricingRuleService->update($pricingRule, $request->validated());
+        ActivityLogger::record($court->facility_id, 'pricing.updated', "Changed price \"{$pricingRule->name}\" to ₱{$pricingRule->price} on {$court->name}", $pricingRule);
 
         return ApiResponse::success('Court pricing rule updated successfully.', new CourtPricingRuleResource($pricingRule));
     }
@@ -53,6 +57,7 @@ class CourtPricingRuleController extends Controller
         $this->authorize('managePricing', $court);
 
         $this->courtPricingRuleService->delete($pricingRule);
+        ActivityLogger::record($court->facility_id, 'pricing.deleted', "Removed price \"{$pricingRule->name}\" from {$court->name}", $pricingRule);
 
         return ApiResponse::success('Court pricing rule deleted successfully.');
     }

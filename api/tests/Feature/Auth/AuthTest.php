@@ -61,7 +61,7 @@ class AuthTest extends TestCase
 
         $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'wrong-password'])
             ->assertUnauthorized()
-            ->assertJsonPath('message', 'Invalid email or password.');
+            ->assertJsonPath('message', 'Invalid email, username or password.');
     }
 
     public function test_deactivated_user_cannot_log_in(): void

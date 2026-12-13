@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ComponentRef, ReactNode, Ref } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -97,17 +97,48 @@ export function Button({
   );
 }
 
-export function TextField({ label, error, hint, ...props }: TextInputProps & { label: string; error?: string; hint?: string }) {
+/** What a TextField's ref points at: call .focus() on it. */
+export type TextFieldHandle = ComponentRef<typeof TextInput>;
+
+/**
+ * A labelled input. error turns it red and shows the message under it;
+ * invalid turns it red without a message (when the message sits elsewhere).
+ * Pass ref to focus it, e.g. to take the user to the first invalid field.
+ */
+export function TextField({
+  label,
+  error,
+  hint,
+  invalid,
+  ref,
+  ...props
+}: TextInputProps & { label: string; error?: string | null; hint?: string; invalid?: boolean; ref?: Ref<TextFieldHandle> }) {
+  const bad = !!error || !!invalid;
+
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, bad && styles.labelError]}>{label}</Text>
       <TextInput
+        ref={ref}
         placeholderTextColor={colors.muted}
-        style={[styles.input, error ? styles.inputError : null, props.multiline && styles.inputMultiline]}
+        style={[styles.input, bad ? styles.inputError : null, props.multiline && styles.inputMultiline]}
         accessibilityLabel={label}
+        aria-invalid={bad}
         {...props}
       />
-      {error ? <Text style={styles.errorText}>{error}</Text> : hint ? <Text style={styles.hint}>{hint}</Text> : null}
+      {error ? <FieldError message={error} /> : hint ? <Text style={styles.hint}>{hint}</Text> : null}
+    </View>
+  );
+}
+
+/** A field's error message, with an icon pointing it out. */
+export function FieldError({ message }: { message?: string | null }) {
+  if (!message) return null;
+
+  return (
+    <View style={styles.errorRow} accessibilityRole="alert">
+      <Ionicons name="alert-circle" size={15} color={colors.danger} style={styles.errorIcon} />
+      <Text style={[styles.errorText, styles.flexShrink]}>{message}</Text>
     </View>
   );
 }
@@ -142,15 +173,26 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
   );
 }
 
-export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress?: () => void }) {
+export function Chip({
+  label,
+  selected,
+  onPress,
+  icon,
+}: {
+  label: string;
+  selected?: boolean;
+  onPress?: () => void;
+  icon?: ComponentProps<typeof Ionicons>['name'];
+}) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
       disabled={!onPress}
-      style={[styles.chip, selected && styles.chipSelected]}
+      style={[styles.chip, selected && styles.chipSelected, icon && styles.chipWithIcon]}
     >
+      {icon ? <Ionicons name={icon} size={14} color={selected ? '#fff' : colors.text} /> : null}
       <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
     </Pressable>
   );
@@ -262,7 +304,11 @@ export const styles = StyleSheet.create({
     color: colors.text,
   },
   inputMultiline: { minHeight: 90, paddingTop: spacing.md, textAlignVertical: 'top' },
-  inputError: { borderColor: colors.danger },
+  inputError: { borderColor: colors.danger, borderWidth: 2, backgroundColor: colors.dangerSoft },
+  labelError: { color: colors.danger },
+  errorRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
+  errorIcon: { marginTop: 1 },
+  flexShrink: { flexShrink: 1 },
   errorText: { color: colors.danger, fontSize: 13 },
   hint: { color: colors.muted, fontSize: 13 },
   switchRow: { justifyContent: 'space-between', minHeight: 44 },
@@ -285,6 +331,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipWithIcon: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   chipText: { fontSize: 14, color: colors.text },
   chipTextSelected: { color: '#fff', fontWeight: '600' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.md },

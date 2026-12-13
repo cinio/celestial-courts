@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Facility;
 
 use App\Helpers\ApiResponse;
+use App\Services\ActivityLogger;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Facility\FacilityOperatingHour\StoreRequest;
 use App\Http\Requests\Facility\FacilityOperatingHour\UpdateRequest;
@@ -33,6 +34,7 @@ class FacilityOperatingHoursController extends Controller
     public function store(StoreRequest $request, Facility $facility): JsonResponse
     {
         $hours = $this->facilityOperatingHourService->upsertWeek($facility, $request->validated());
+        ActivityLogger::record($facility, 'hours.updated', 'Changed the opening hours');
 
         return ApiResponse::success(
             'Operating hours saved successfully.',
@@ -54,6 +56,7 @@ class FacilityOperatingHoursController extends Controller
     public function update(UpdateRequest $request, Facility $facility, FacilityOperatingHour $operatingHour): JsonResponse
     {
         $operatingHour = $this->facilityOperatingHourService->update($operatingHour, $request->validated());
+        ActivityLogger::record($facility, 'hours.updated', 'Changed the opening hours', $operatingHour);
 
         return ApiResponse::success(
             'Operating hours updated successfully.',
@@ -66,9 +69,10 @@ class FacilityOperatingHoursController extends Controller
      */
     public function destroy(Facility $facility, FacilityOperatingHour $operatingHour): JsonResponse
     {
-        $this->authorize('manageSchedules', $facility);
+        $this->authorize('manageHours', $facility);
 
         $this->facilityOperatingHourService->delete($operatingHour);
+        ActivityLogger::record($facility, 'hours.updated', 'Changed the opening hours');
 
         return ApiResponse::success('Operating hours deleted successfully.');
     }

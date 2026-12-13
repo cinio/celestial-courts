@@ -92,10 +92,13 @@ class AuthController extends Controller
      */
     private function attemptLogin(LoginRequest $request, array $allowedRoles = []): JsonResponse
     {
-        $user = User::where('email', $request->validated('email'))->first();
+        $identifier = $request->identifier();
+
+        // An email has an "@"; usernames cannot (see the staff StoreRequest).
+        $user = User::where(str_contains($identifier, '@') ? 'email' : 'username', $identifier)->first();
 
         if (!$user || !Hash::check($request->validated('password'), $user->password)) {
-            return ApiResponse::error('Invalid email or password.', null, 401);
+            return ApiResponse::error('Invalid email, username or password.', null, 401);
         }
 
         if (!$user->is_active) {

@@ -17,7 +17,17 @@ class BookingPolicy
             || $user->can('viewBookings', $booking->facility);
     }
 
+    /**
+     * Staff with manage-bookings, when the customer paid at the desk.
+     * Customers confirm by paying online (pay).
+     */
     public function confirm(User $user, Booking $booking): bool
+    {
+        return $user->can('manageBookings', $booking->facility);
+    }
+
+    /** Only the customer pays for their booking. */
+    public function pay(User $user, Booking $booking): bool
     {
         return $this->isCustomer($user, $booking);
     }

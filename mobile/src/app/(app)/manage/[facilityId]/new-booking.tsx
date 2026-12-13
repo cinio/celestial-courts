@@ -1,13 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Alert } from '@/lib/alert';
 import { DateStrip } from '@/components/DateStrip';
 import { selectedSlots, SlotPicker, slotsTotal, type SlotSelection } from '@/components/SlotPicker';
 import { Button, Chip, ChipRow, EmptyState, ErrorView, LoadingView, Notice, Screen, SectionTitle, TextField } from '@/components/ui';
 import { api, ApiError, errorMessage, fieldErrors } from '@/lib/api';
 import { formatDate, formatTimeRange, peso, upcomingDates } from '@/lib/format';
+import { hasRole, useAuth } from '@/lib/auth';
+import { useFacilityAccess } from '@/lib/queries';
 import { font, spacing } from '@/lib/theme';
 import type { Booking, FacilityAvailability } from '@/lib/types';
 
@@ -16,6 +19,9 @@ const DATES = upcomingDates(14);
 export default function ManualBookingScreen() {
   const facilityId = Number(useLocalSearchParams<{ facilityId: string }>().facilityId);
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  // Any front-desk staff can book a walk-in; booking for an account needs manage-bookings.
+  const canBookAccounts = useFacilityAccess(facilityId, hasRole(user, 'admin')).can('manage-bookings');
   const [date, setDate] = useState(DATES[0]);
   const [selection, setSelection] = useState<SlotSelection | null>(null);
   const [customerType, setCustomerType] = useState<'guest' | 'account'>('guest');
@@ -81,7 +87,7 @@ export default function ManualBookingScreen() {
       <SectionTitle>Customer</SectionTitle>
       <ChipRow>
         <Chip label="Walk-in guest" selected={customerType === 'guest'} onPress={() => setCustomerType('guest')} />
-        <Chip label="Has an account" selected={customerType === 'account'} onPress={() => setCustomerType('account')} />
+        {canBookAccounts ? <Chip label="Has an account" selected={customerType === 'account'} onPress={() => setCustomerType('account')} /> : null}
       </ChipRow>
       {customerType === 'guest' ? (
         <View style={styles.fields}>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Court;
 
 use App\Helpers\ApiResponse;
+use App\Services\ActivityLogger;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CourtController\StoreRequest;
 use App\Http\Requests\CourtController\UpdateRequest;
@@ -34,6 +35,7 @@ class CourtController extends Controller
     public function store(StoreRequest $request, Facility $facility): JsonResponse
     {
         $court = $this->courtService->create($facility, $request->validated());
+        ActivityLogger::record($facility, 'court.created', "Added court {$court->name}", $court);
 
         return ApiResponse::success('Court created successfully.', new CourtResource($court), 201);
     }
@@ -46,6 +48,7 @@ class CourtController extends Controller
     public function update(UpdateRequest $request, Court $court): JsonResponse
     {
         $court = $this->courtService->update($court, $request->validated());
+        ActivityLogger::record($court->facility_id, 'court.updated', "Changed court {$court->name}", $court, ['fields' => array_keys($request->validated())]);
 
         return ApiResponse::success('Court updated successfully.', new CourtResource($court));
     }
@@ -55,6 +58,7 @@ class CourtController extends Controller
         $this->authorize('delete', $court);
 
         $this->courtService->delete($court);
+        ActivityLogger::record($court->facility_id, 'court.deleted', "Removed court {$court->name}", $court);
 
         return ApiResponse::success('Court deleted successfully.');
     }
